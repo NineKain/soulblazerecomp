@@ -1,0 +1,28 @@
+# Progressive symbol map for Soul Blazer.
+#
+# Each [[func]] names an address the analyzer should treat as a function.
+# Set emit = true to promote one into ahead-of-time codegen; leave it false
+# to keep it interpreted. tools/regen.sh syncs labels and tier choices into
+# each recomp/bankNN.cfg; only emit=true adds a func/funcs.h declaration.
+# Do not hand-edit the generated blocks in the bank configs.
+
+[[func]]
+name = "I_RESET"
+addr = "8000"
+bank = 0
+emit = false
+note = "Emulation RESET vector ($FFFC)"
+
+[[func]]
+name = "I_NMI"
+addr = "ffa8"
+bank = 0
+emit = false
+note = "Native NMI vector ($FFEA)"
+
+[[func]]
+name = "I_IRQ"
+addr = "85a5"
+bank = 0
+emit = false
+note = "Native IRQ vector ($FFEE)"

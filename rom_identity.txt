@@ -1,0 +1,13 @@
+# ROM identity for Soul Blazer (Relocalization v1.1) — the single source of truth.
+# Read by the build (CMake -> snesrecomp_rom_identity.h), tools/regen.sh and CI.
+display_name    = Soul Blazer
+rom_file        = Soul_Blazer_Relocalization_v1.1.sfc
+# Soul Blazer (USA, Enix, 1992) with the "Soul Blazer Relocalization" v1.1 patch already applied.
+expected_crc32  = 9924615a
+expected_md5    = 73d899a3ae529df65a3dc10b6dde2ae0
+expected_sha1   = 0035785e977ff0a8426c91cccd019e5eee239ce3
+expected_sha256 = 9c5faaf32d5ba6f1832fd0b7edc065624e45c2c5796b116382493c4be7940820
+rom_size        = 1048576
+mapping         = lorom
+region          = USA
+game_id         = soulblazer-relocalization

@@ -1,0 +1,75 @@
+--- a/snesrecomp/runner/src/snes/ppu.c	2026-11-21 15:28:47.907435545 +0000
++++ b/snesrecomp/runner/src/snes/ppu.c	2026-11-28 08:40:12.422134218 +0000
+@@ -428,6 +428,12 @@
+   ppu->wsHudRightStart = right_start;
+ }
+ 
++void PpuSetWidescreenHudBottomBand(Ppu *ppu, uint8_t y0, uint8_t y1) {
++  if (y1 <= y0) y0 = y1 = 0;
++  ppu->wsHudBottomY0 = y0;
++  ppu->wsHudBottomY1 = y1;
++}
++
+ void PpuSetWidescreenHudAlwaysVisible(Ppu *ppu, bool enabled) {
+   ppu->wsHudSplitHeight = (ppu->wsHudSplitHeight & 0x7f) |
+                           (enabled ? 0x80 : 0);
+@@ -1548,6 +1554,27 @@
+   IS_SCREEN_WINDOWED(ppu, sub, layer) ? PpuWindows_Calc(&win, ppu, layer, y)
+                                       : PpuWindows_Clear(&win, ppu, layer, y);
+   PpuWindows_ClipWorld(&win, ppu, layer, (int)y);
++  /* Widescreen HUD split for big-tile BG3 (same geometry as the 8x8 2bpp path):
++   * [0,left_end) anchors left, the middle stays centred, [right_start,256)
++   * anchors right; the vacated spans stay transparent. */
++  int ws_bias[8] = { 0 };
++  if (layer == 2 && !mosaic &&
++      (y < (uint)(ppu->wsHudSplitHeight & 0x7f) ||
++       (y >= ppu->wsHudBottomY0 && y < ppu->wsHudBottomY1)) &&
++      ppu->extraLeftRight && (ppu->wsHudSplitHeight & 0x80)) {
++    win.nr = 5;
++    win.bits = 0x0A;
++    win.edges[0] = -(int16)ppu->extraFrameLeft;
++    win.edges[1] = (int16)(ppu->wsHudLeftEnd - ppu->extraFrameLeft);
++    const int center_shift = (int)ppu->extraLeftRight - ppu->extraFrameLeft;
++    win.edges[2] = (int16)(ppu->wsHudLeftEnd + center_shift);
++    win.edges[3] = (int16)(ppu->wsHudRightStart + center_shift);
++    win.edges[4] = (int16)(ppu->wsHudRightStart + ppu->extraFrameRight);
++    win.edges[5] = (int16)(256 + ppu->extraFrameRight);
++    ws_bias[0] = (int)ppu->extraFrameLeft;
++    ws_bias[2] = -center_shift;
++    ws_bias[4] = -(int)ppu->extraFrameRight;
++  }
+   const int sy = (int)(mosaic ? ppu->mosaicModulo[y] : y) + ppu->vScroll[layer];
+   const int tileadr = PPU_bgTileAdr(ppu, layer);
+   const int words = (bpp == 4) ? 16 : 8;          /* vram words per 8x8 char */
+@@ -1566,7 +1593,7 @@
+     const bool ws_shadow = !s_detached_line_depth && WsShadowLayerActive((int)layer);
+     for (int screen_x = left; screen_x < right; screen_x++, dstz++) {
+       const int mx = mosaic ? PpuMosaicAt(ppu, screen_x) : screen_x;
+-      const int sx = mx + ppu->hScroll[layer];
++      const int sx = mx + ppu->hScroll[layer] + ws_bias[windex];
+       int sc = sc_row;
+       if (((sx >> 9) & 1) && PPU_bgTilemapWider(ppu, layer))
+         sc += 0x400;
+--- a/snesrecomp/runner/src/snes/ppu.h	2026-11-17 15:27:00.827522825 +0000
++++ b/snesrecomp/runner/src/snes/ppu.h	2026-11-28 08:40:12.420744739 +0000
+@@ -235,6 +235,7 @@
+   uint16_t extraFrameLeft, extraFrameRight;
+   // Widescreen BG3 HUD split (see PpuSetWidescreenHudSplit). 0 height = off.
+   uint8_t wsHudSplitHeight, wsHudLeftEnd, wsHudRightStart;
++  uint8_t wsHudBottomY0, wsHudBottomY1;   /* optional second HUD band [y0,y1) for the big-tile BG3 split */
+   // Widescreen HUD OAM anchor (see PpuSetWsHudOamShiftRange): an OAM slot
+   // range near either native screen edge can move outward with the live
+   // margins. Its vertical band can be decoupled from the BG3 split for games
+@@ -865,6 +866,12 @@
+ // window is ignored only inside the configured split-HUD scanline band.
+ void PpuSetWidescreenHudAlwaysVisible(Ppu *ppu, bool enabled);
+ 
++// Second HUD band for the big-tile (16x16) BG3 split: scanlines [y0,y1) use the
++// same left_end/right_start chunks as PpuSetWidescreenHudSplit, so a HUD that
++// has elements at the top AND the bottom of the picture can be pinned to the
++// corners without touching the rows between. y1<=y0 disables. Re-apply per frame.
++void PpuSetWidescreenHudBottomBand(Ppu *ppu, uint8_t y0, uint8_t y1);
++
+ // Configure the vertical band and native left/right anchor thresholds used by
+ // the OAM HUD shifter without enabling the BG3 HUD split. Height may cover the
+ // full 224-line picture. Existing callers of PpuSetWidescreenHudSplit keep the
