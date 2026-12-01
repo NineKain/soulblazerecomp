@@ -13,26 +13,42 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 0.1.0: playable. Widescreen was developed and checked on level 1;
-other levels and bosses are not yet verified (see ROADMAP.md). The Windows build
-has been cross-compiled but never run on real hardware.
+Version 0.1.0 (pre-release). The game boots and plays natively at 60 fps with
+save states, rewind, gamepad support, CRT filter and the launcher. **True
+widescreen is not implemented yet:** the picture is always the original 4:3,
+centred with black bars, never stretched. See ROADMAP.md.
+
+What has been checked: boot, title, record select, name entry, the opening
+dialogue and the first dungeon room. Nothing else has been played, and the
+Windows build has been cross-compiled but never run on real hardware.
 
 ## ROM identity
+
+This project targets the **Soul Blazer Relocalization v1.1** patched ROM (see
+Credits), not the stock US release.
 
 | | |
 |---|---|
 | File | `Soul_Blazer_Relocalization_v1.1.sfc` |
-| Publisher | — |
-| Developer | — |
-| Year | — |
 | Mapping | lorom |
 | Region | USA (North America) |
-| Coprocessor | none |
-| CRC32 | `bbd678f6` |
-| SHA-256 | `0b3b0fd42bbe06a812053df376b183412fc0de335c4b7cb8e45f3fe47b0044e9` |
+| Size | 1 MiB |
+| CRC32 | `9924615a` |
+| SHA-256 | `9c5faaf32d5ba6f1832fd0b7edc065624e45c2c5796b116382493c4be7940820` |
 
 `tools/regen.sh` refuses to run against anything else, so a mismatched
 revision fails immediately instead of producing subtly wrong output.
+
+## Credits
+
+- **Soul Blazer** is a game by Quintet, published by Enix. All rights belong to
+  their owners; no game data is distributed here.
+- **Soul Blazer Relocalization** (the patched ROM this port targets) is a fan
+  project by **Ballz, ChronoMoogle and Lightbulbsun**. This port is not
+  affiliated with them; it only reads the ROM you supply.
+- Built on **snesrecomp** and **recomp-ui** (see `snesrecomp/LICENSE`,
+  `snesrecomp/THIRD_PARTY_ATTRIBUTION.md` and `THIRD_PARTY_ATTRIBUTION.txt`).
+- Launcher art and icon are original works made for this project.
 
 ## Build
 
