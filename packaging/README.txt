@@ -8,9 +8,9 @@ No game data is included in this download.
 Run SoulBlazerSNESRecomp (or .exe). The launcher asks for the ROM the first
 time and remembers it. Insert opens the settings menu.
 
-Status: the picture is the original 4:3, centred with black bars. True
-widescreen is NOT implemented yet. The aspect/widescreen entries in the
-settings menu do not do anything useful in this version.
+Status: widescreen works in scrolling maps; fixed rooms, menus and dialogue stay
+4:3 with black bars. Text speed is in the settings menu. Known gaps: dialogue
+boxes shift at map edges; bosses and transitions untested.
 
 Default keys: arrows = move, X = A, Z = B, S = X, A = Y, C/V = L/R,
 Enter = Start, Right Shift = Select. Rebind in keybinds.ini.

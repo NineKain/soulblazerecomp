@@ -56,14 +56,79 @@
 static inline int PW(int a) { return g_ram[a] | (g_ram[a + 1] << 8); }
 static inline int PB(int a) { return g_ram[a]; }
 static int g_wsL, g_wsR;
+/* Object draw loop (00:85C4): an object is skipped unless it overlaps the 256 px screen. Widen the
+ * horizontal test to the live widescreen window. Fields: +0 x, +8 left extent, +C right extent. */
+static void SbCullHook(CpuState *cpu, uint32_t pc)
+{
+    if ((pc & 0x7FFFFF) != 0x0085D3) return;
+    int ox = cpu->X & 0xFFFF;
+    int x = (int16_t)PW(ox), cam = (int16_t)PW(0x33a);
+    int xl = x - (int16_t)PW(ox + 8) - cam, xr = x + (int16_t)PW(ox + 0xC) - cam;
+    int l = g_wsL > 0 ? g_wsL : 0, r = g_wsR > 0 ? g_wsR : 0;
+    interp_bridge_pre_opcode_redirect((xl < 256 + r && xr >= -l) ? 0x0085F8 : 0x00866B);
+}
 static void SoulBlazerBeginFrame(unsigned n)
 {
     (void)n;
     SbMenu_ApplyEdges();
+    static int hooked;
+    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook); }
     if (!g_ppu) return;
     PpuSetWidescreenViewAnchor(g_ppu, true);
-    PpuSetExtraSideSpace(g_ppu, 0, 0, 0);
-    g_wsL = g_wsR = 0;
+    {   /* Dialogue typing: the game reloads a per-character delay counter with 3 and counts it
+         * down, so a character appears every 3 frames. The counter lives in a small script frame
+         * whose address shifts between text lines, so find it by its 3,2,1 countdown and cap it. */
+        enum { LO = 0x1f80, HI = 0x1ff0 };
+        static uint8_t p1[HI - LO], p2[HI - LO];
+        static int ctr = -1, idle;
+        int ts = SbMenu_TextSpeed(), cap = ts == 2 ? 1 : ts == 1 ? 2 : 3;
+        if (ts) {
+            for (int a = LO; a < HI; a++)
+                if (p2[a - LO] == 3 && p1[a - LO] == 2 && g_ram[a] == 1) { ctr = a; idle = 0; }
+            if (ctr >= 0) {
+                int v = g_ram[ctr];
+                if (v >= 1 && v <= 3) idle = 0; else if (++idle > 45) ctr = -1;
+                if (ctr >= 0 && v > cap && v <= 3) g_ram[ctr] = (uint8_t)cap;
+            }
+        } else ctr = -1;
+        memcpy(p2, p1, sizeof p1);
+        memcpy(p1, g_ram + LO, sizeof p1);
+    }
+    {
+        int mapw = PW(0x342), camx = PW(0x33a);
+        int span = 2 * g_ppu->extraLeftRight, l = 0, r = 0;
+        /* Scrolling world view: sprites + BG2 on the main screen (menus use BG2+BG3 only), a map wider
+         * than one screen, and the displayed BG2 scroll agrees with the game's camera. Anything else
+         * (menus, fixed rooms, cutscenes, title) stays the authentic centred 4:3 picture. */
+        int gp = (g_ppu->screenEnabled[0] & 0x10) && mapw > 256 && PW(0x344) > 0 && PW(0x3ca) >= 0xA0
+                 && abs((int)g_ppu->hScroll[1] - camx) <= 16;
+        if (gp && span > 0 && !SbMenu_BlackEdges()) {
+            int al = camx, ar = mapw - (camx + 256);
+            if (al < 0) al = 0;
+            if (ar < 0) ar = 0;
+            int d = span / 2 + 8;                 /* the hero sits ~8 px left of the screen centre */
+            l = d < al ? d : al; r = span - l;
+            if (r > ar) { r = ar; l = span - r; if (l > al) l = al; }
+            if (l > 255) l = 255;
+            if (r > 255) r = 255;
+        }
+        PpuSetExtraSideSpace(g_ppu, l, r, 0);
+        g_wsL = SbMenu_WideActors() ? l : -16; g_wsR = SbMenu_WideActors() ? r : -16;
+        if (gp && !SbMenu_BlackEdges()) {
+            int hud = SbMenu_HudCorners();
+            PpuSetWidescreenLayerClamp(g_ppu, 0x04);            /* BG3 (HUD/text) stays authentic 256 px */
+            PpuSetWidescreenLayerMirror(g_ppu, 0x00);
+            PpuSetWidescreenHudSplit(g_ppu, hud ? 36 : 0, 120, 130);   /* LVL/EXP/HP left, GEM counts right */
+            PpuSetWidescreenHudBottomBand(g_ppu, 0, 0);
+            PpuSetWidescreenHudAlwaysVisible(g_ppu, hud != 0);
+        } else {
+            PpuSetWidescreenLayerClamp(g_ppu, 0x0F); PpuSetWidescreenLayerMirror(g_ppu, 0x00);
+            PpuSetWidescreenHudSplit(g_ppu, 0, 0, 0);
+            PpuSetWidescreenHudBottomBand(g_ppu, 0, 0);
+            PpuSetWidescreenHudAlwaysVisible(g_ppu, false);
+        }
+        if (g_ppu->renderBuffer) memset(g_ppu->renderBuffer, 0, (size_t)g_ppu->renderPitch * 224);
+    }
 }
 
 static void SoulBlazerPrepareFrame(int dw, int dh, int *w, int *h)

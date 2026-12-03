@@ -55,7 +55,7 @@ static int g_aspect = kSbAspect_Auto;
 static int g_aspect_loaded;
 static int g_edges = 0;        /* 0 extend, 2 black (1 = retired mirror mode) */
 static int g_actors = 1;       /* draw actors in the widescreen margins */
-static int g_textspeed = 0;   /* 0 normal, 1 x2, 2 x3, 3 instant */
+static int g_textspeed = 0;   /* dialogue typing: 0 normal (1 char / 3 frames), 1 fast (1 / 2), 2 fastest (1 / frame) */
 static int g_fades = 1;       /* room transitions: 0 normal, 1 fast, 2 faster */
 static int g_skipintro = 1;    /* Start skips the opening cutscene */
 static int g_hud = 1;          /* pin the HUD to the frame corner */
@@ -116,7 +116,7 @@ static void AspectLoad(void) {
     else if (!strcmp(k, "hud")) g_hud = v != 0;
     else if (!strcmp(k, "skipintro")) g_skipintro = v != 0;
     else if (!strcmp(k, "fades")) g_fades = v < 0 ? 0 : v > 2 ? 2 : v;
-    else if (!strcmp(k, "textspeed")) g_textspeed = v < 0 ? 0 : v > 3 ? 3 : v;
+    else if (!strcmp(k, "textspeed")) g_textspeed = v < 0 ? 0 : v > 2 ? 2 : v;
     else if (!strcmp(k, "fps")) g_fps = v != 0;
     else if (!strcmp(k, "crtscan")) g_crt_scan = v < 0 ? 0 : v > 100 ? 100 : v;
     else if (!strcmp(k, "crtblur")) g_crt_blur = v < 0 ? 0 : v > 100 ? 100 : v;
@@ -152,6 +152,7 @@ static void AspectSave(void) {
 int SbMenu_WideActors(void) { if (!g_aspect_loaded) AspectLoad(); return g_actors; }
 int SbMenu_HudCorners(void) { if (!g_aspect_loaded) AspectLoad(); return g_hud; }
 int SbMenu_BlackEdges(void) { if (!g_aspect_loaded) AspectLoad(); return g_edges == 2; }
+int SbMenu_TextSpeed(void) { if (!g_aspect_loaded) AspectLoad(); return g_textspeed; }
 int SbMenu_ViewSlide(void)  { return 0; } /* off: the 4:3 picture stays centred, character stays where the game puts him */
 
 int SbMenu_AspectMode(void) {
@@ -366,7 +367,7 @@ static struct {
 
 static int RowCount(void) {
   switch (M.scr) {
-  case SCR_MAIN: return 6;
+  case SCR_MAIN: return 7;
   case SCR_VIDEO: return 9;
   case SCR_WIDE: return 5;
   case SCR_CONTROLS: return 3;
@@ -407,6 +408,7 @@ static void Adjust(int d) {
   switch (M.scr) {
   case SCR_MAIN:
     if (r == 2) snesrecomp_set_volume(Clampi(g_config.volume + d * 5, 0, 100));
+    else if (r == 3) { g_textspeed = Clampi(g_textspeed + d, 0, 2); AspectSave(); }
     break;
   case SCR_VIDEO:
     switch (r) {
@@ -460,9 +462,10 @@ static void Activate(void) {
     if (r == 0) M.scr = SCR_VIDEO;
     else if (r == 1) M.scr = SCR_WIDE;
     else if (r == 2) { /* slider: left/right */ }
-    else if (r == 3) { M.scr = SCR_CONTROLS; }
-    else if (r == 4) { Close(); }
-    else if (r == 5) {
+    else if (r == 3) { g_textspeed = (g_textspeed + 1) % 3; AspectSave(); }
+    else if (r == 4) { M.scr = SCR_CONTROLS; }
+    else if (r == 5) { Close(); }
+    else if (r == 6) {
       if (M.quit_armed) snesrecomp_request_exit();
       M.quit_armed = !M.quit_armed;
     }
@@ -689,6 +692,7 @@ static void Toggle(int y, int on, int sel) {
   Choice(y, on ? "ON" : "OFF", sel, on ? C_GREEN : C_MID);
 }
 
+static const char *const kTextName[3] = { "NORMAL", "FAST", "FASTEST" };
 static void DrawMain(void) {
   TextC(14, "SETTINGS", C_GOLD);
   int y = 33, st = 13, s = M.sel[SCR_MAIN];
@@ -696,9 +700,11 @@ static void DrawMain(void) {
   Row(1, y, "WIDESCREEN", C_LIGHT); TextR(240, y, ">>", C_BLUE); y += st;
   Row(2, y, "VOLUME", C_LIGHT);
   Slider(y, g_config.volume, s == 2); y += st;
-  Row(3, y, "CONTROLS", C_LIGHT); TextR(240, y, ">>", C_BLUE); y += st;
-  Row(4, y, "RESUME", C_LIGHT); y += st;
-  Row(5, y, M.quit_armed ? "SURE? PRESS AGAIN" : "QUIT GAME", M.quit_armed ? C_RED : C_LIGHT);
+  Row(3, y, "TEXT SPEED", C_LIGHT);
+  Choice(y, kTextName[g_textspeed], s == 3, g_textspeed ? C_GREEN : C_MID); y += st;
+  Row(4, y, "CONTROLS", C_LIGHT); TextR(240, y, ">>", C_BLUE); y += st;
+  Row(5, y, "RESUME", C_LIGHT); y += st;
+  Row(6, y, M.quit_armed ? "SURE? PRESS AGAIN" : "QUIT GAME", M.quit_armed ? C_RED : C_LIGHT);
   Footer("INSERT OR PS BUTTON CLOSES");
 }
 

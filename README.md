@@ -13,14 +13,16 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 0.1.0 (pre-release). The game boots and plays natively at 60 fps with
-save states, rewind, gamepad support, CRT filter and the launcher. **True
-widescreen is not implemented yet:** the picture is always the original 4:3,
-centred with black bars, never stretched. See ROADMAP.md.
+Version 0.2.0 (pre-release). Widescreen works in scrolling outdoor/dungeon
+maps: real extra terrain on both sides, hero centred, HUD in the corners,
+actors drawn in the margins. Fixed single-screen rooms, menus and dialogue
+stay 4:3 with black bars. New in this version: TEXT SPEED (normal / fast /
+fastest) in the settings menu.
 
-What has been checked: boot, title, record select, name entry, the opening
-dialogue and the first dungeon room. Nothing else has been played, and the
-Windows build has been cross-compiled but never run on real hardware.
+Known gaps: dialogue and area banners sit in the 4:3 area and shift sideways
+at map edges; bosses, level transitions and long walks are untested; the
+Windows build has never been run on real hardware. Checked so far: boot,
+title, name entry, intro, and one grass/river area with the widescreen view.
 
 ## ROM identity
 
