@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+- Fixed: maps whose terrain scrolls on the other background layer (e.g. the swamp/island areas) snapped back to 4:3.
+- Fixed: stale/garbled strip on the right side in widescreen. The tile ring loader now loads the margin columns ahead of the camera, and the map-load fill starts at the left margin.
+- Text speed: added INSTANT (fast-forwards while dialogue types, then returns to normal speed).
+- Not verified in game: INSTANT and dialogue-box position (I could not trigger dialogue from the saves I had).
+
 ## 0.2.0
 - Widescreen in scrolling maps (extra terrain from the tile ring, actors drawn in the margins, HUD pinned to the corners, hero centred). Menus and fixed rooms stay 4:3, black bars.
 - Text speed option (normal / fast / fastest) in the settings menu.

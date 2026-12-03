@@ -56,6 +56,34 @@
 static inline int PW(int a) { return g_ram[a] | (g_ram[a + 1] << 8); }
 static inline int PB(int a) { return g_ram[a]; }
 static int g_wsL, g_wsR;
+static int g_wsSpan, g_wsGp, g_textBusy, g_textRun;
+static int SoulBlazerWantTurbo(void) { return g_textBusy; }
+/* Left/right margin split for a camera position: keep the hero centred, never show past the map edge. */
+static void SbMargins(int cam, int mapw, int span, int *pl, int *pr)
+{
+    int al = cam, ar = mapw - (cam + 256), l, r;
+    if (al < 0) al = 0;
+    if (ar < 0) ar = 0;
+    int d = span / 2 + 8;                 /* the hero sits ~8 px left of the screen centre */
+    l = d < al ? d : al; r = span - l;
+    if (r > ar) { r = ar; l = span - r; if (l > al) l = al; }
+    if (l > 255) l = 255;
+    if (r > 255) r = 255;
+    *pl = l; *pr = r;
+}
+/* Tile-ring loader. 02:8172 (A = 0 for the left edge, $100 for the right edge, added to the camera):
+ * load that many extra columns beyond the screen so the margins hold real map data. 02:82B3 (full fill
+ * on map load): start the 512 px ring at the left margin edge instead of the 256 px page boundary. */
+static void SbRingHook(CpuState *cpu, uint32_t pc)
+{
+    if (!g_wsGp || g_wsSpan <= 0) return;
+    int x = cpu->X & 0xFFFF, cam = (int16_t)PW(0x33a + x), mapw = PW(0x342 + x), l, r;
+    SbMargins(cam, mapw, g_wsSpan, &l, &r);
+    switch (pc & 0x7FFFFF) {
+    case 0x028172: cpu->A = (cpu->A & 0xFFFF) == 0x100 ? (uint16_t)(0x100 + r) : (uint16_t)(-l); break;
+    case 0x0282B3: cpu->A = (uint16_t)((cam - l) & 0x0FF0); break;
+    }
+}
 /* Object draw loop (00:85C4): an object is skipped unless it overlaps the 256 px screen. Widen the
  * horizontal test to the live widescreen window. Fields: +0 x, +8 left extent, +C right extent. */
 static void SbCullHook(CpuState *cpu, uint32_t pc)
@@ -72,7 +100,8 @@ static void SoulBlazerBeginFrame(unsigned n)
     (void)n;
     SbMenu_ApplyEdges();
     static int hooked;
-    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook); }
+    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook);
+        interp_bridge_add_pre_opcode_hook(0x028172, SbRingHook); interp_bridge_add_pre_opcode_hook(0x0282B3, SbRingHook); }
     if (!g_ppu) return;
     PpuSetWidescreenViewAnchor(g_ppu, true);
     {   /* Dialogue typing: the game reloads a per-character delay counter with 3 and counts it
@@ -81,7 +110,7 @@ static void SoulBlazerBeginFrame(unsigned n)
         enum { LO = 0x1f80, HI = 0x1ff0 };
         static uint8_t p1[HI - LO], p2[HI - LO];
         static int ctr = -1, idle;
-        int ts = SbMenu_TextSpeed(), cap = ts == 2 ? 1 : ts == 1 ? 2 : 3;
+        int ts = SbMenu_TextSpeed(), cap = ts >= 2 ? 1 : ts == 1 ? 2 : 3;
         if (ts) {
             for (int a = LO; a < HI; a++)
                 if (p2[a - LO] == 3 && p1[a - LO] == 2 && g_ram[a] == 1) { ctr = a; idle = 0; }
@@ -89,8 +118,10 @@ static void SoulBlazerBeginFrame(unsigned n)
                 int v = g_ram[ctr];
                 if (v >= 1 && v <= 3) idle = 0; else if (++idle > 45) ctr = -1;
                 if (ctr >= 0 && v > cap && v <= 3) g_ram[ctr] = (uint8_t)cap;
-            }
-        } else ctr = -1;
+                if (ts == 3 && ctr >= 0 && v >= 1 && v <= 3) { if (g_textRun < 1500) g_textBusy = 1; g_textRun++; }
+                else { g_textBusy = 0; g_textRun = 0; }
+            } else { g_textBusy = 0; g_textRun = 0; }
+        } else { ctr = -1; g_textBusy = 0; g_textRun = 0; }
         memcpy(p2, p1, sizeof p1);
         memcpy(p1, g_ram + LO, sizeof p1);
     }
@@ -101,17 +132,11 @@ static void SoulBlazerBeginFrame(unsigned n)
          * than one screen, and the displayed BG2 scroll agrees with the game's camera. Anything else
          * (menus, fixed rooms, cutscenes, title) stays the authentic centred 4:3 picture. */
         int gp = (g_ppu->screenEnabled[0] & 0x10) && mapw > 256 && PW(0x344) > 0 && PW(0x3ca) >= 0xA0
-                 && abs((int)g_ppu->hScroll[1] - camx) <= 16;
+                 && (abs((int)g_ppu->hScroll[1] - camx) <= 16 || abs((int)g_ppu->hScroll[0] - camx) <= 16);
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
-            int al = camx, ar = mapw - (camx + 256);
-            if (al < 0) al = 0;
-            if (ar < 0) ar = 0;
-            int d = span / 2 + 8;                 /* the hero sits ~8 px left of the screen centre */
-            l = d < al ? d : al; r = span - l;
-            if (r > ar) { r = ar; l = span - r; if (l > al) l = al; }
-            if (l > 255) l = 255;
-            if (r > 255) r = 255;
+            SbMargins(camx, mapw, span, &l, &r);
         }
+        g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;
         PpuSetExtraSideSpace(g_ppu, l, r, 0);
         g_wsL = SbMenu_WideActors() ? l : -16; g_wsR = SbMenu_WideActors() ? r : -16;
         if (gp && !SbMenu_BlackEdges()) {
@@ -243,6 +268,7 @@ static const SnesDesktopHostGame kGameHost = {
     .build_version       = SNES_GAME_VERSION,
     .game_info           = &kGameInfo,
     .num_players         = 1,
+    .want_turbo          = SoulBlazerWantTurbo,
     .begin_sim_frame     = SoulBlazerBeginFrame,
     .widescreen_supported = 1, .native_widescreen = 1,
     .prepare_frame = SoulBlazerPrepareFrame,

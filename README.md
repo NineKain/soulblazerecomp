@@ -13,11 +13,11 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 0.2.0 (pre-release). Widescreen works in scrolling outdoor/dungeon
+Version 0.2.1 (pre-release). Widescreen works in scrolling outdoor/dungeon
 maps: real extra terrain on both sides, hero centred, HUD in the corners,
 actors drawn in the margins. Fixed single-screen rooms, menus and dialogue
 stay 4:3 with black bars. New in this version: TEXT SPEED (normal / fast /
-fastest) in the settings menu.
+fastest / instant) in the settings menu.
 
 Known gaps: dialogue and area banners sit in the 4:3 area and shift sideways
 at map edges; bosses, level transitions and long walks are untested; the
