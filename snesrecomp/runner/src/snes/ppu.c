@@ -428,6 +428,14 @@ void PpuSetWidescreenHudSplit(Ppu *ppu, uint8_t height, uint8_t left_end,
   ppu->wsHudRightStart = right_start;
 }
 
+void PpuSetWidescreenCenterBand(Ppu *ppu, uint8_t y0, uint8_t y1, uint8_t left_end,
+                                uint8_t right_start) {
+  if (y1 <= y0 || left_end == 0 || left_end >= right_start)
+    y0 = y1 = left_end = right_start = 0;
+  ppu->wsCenterY0 = y0; ppu->wsCenterY1 = y1;
+  ppu->wsCenterLeftEnd = left_end; ppu->wsCenterRightStart = right_start;
+}
+
 void PpuSetWidescreenHudBottomBand(Ppu *ppu, uint8_t y0, uint8_t y1) {
   if (y1 <= y0) y0 = y1 = 0;
   ppu->wsHudBottomY0 = y0;
@@ -1894,18 +1902,23 @@ static void PpuDrawBackground_2bpp(Ppu *ppu, PpuPixelPrioBufs *dstbuf, uint y, b
   int16 ws_bias[8] = { 0 };
   uint8 hud_height = ppu->wsHudSplitHeight & 0x7f;
   bool hud_always_visible = (ppu->wsHudSplitHeight & 0x80) != 0;
+  const bool ctr_band = dstbuf == &ppu->bgBuffers[sub] && layer == 2 &&
+      ppu->extraLeftRight && ppu->wsCenterLeftEnd &&
+      y >= ppu->wsCenterY0 && y < ppu->wsCenterY1;
   if (dstbuf == &ppu->bgBuffers[sub] &&
-      layer == 2 && y < hud_height &&
+      layer == 2 && (y < hud_height || ctr_band) &&
       ppu->extraLeftRight &&
-      (hud_always_visible || (win.nr == 1 && win.bits == 0))) {
+      (hud_always_visible || ctr_band || (win.nr == 1 && win.bits == 0))) {
+    const int lend = ctr_band ? ppu->wsCenterLeftEnd : ppu->wsHudLeftEnd;
+    const int rstart = ctr_band ? ppu->wsCenterRightStart : ppu->wsHudRightStart;
     win.nr = 5;
     win.bits = 0x0A;  // spans 1 and 3 are the gaps
     win.edges[0] = -(int16)ppu->extraFrameLeft;
-    win.edges[1] = (int16)(ppu->wsHudLeftEnd - ppu->extraFrameLeft);
+    win.edges[1] = (int16)(lend - ppu->extraFrameLeft);
     const int center_shift = (int)ppu->extraLeftRight - ppu->extraFrameLeft;
-    win.edges[2] = (int16)(ppu->wsHudLeftEnd + center_shift);
-    win.edges[3] = (int16)(ppu->wsHudRightStart + center_shift);
-    win.edges[4] = (int16)(ppu->wsHudRightStart + ppu->extraFrameRight);
+    win.edges[2] = (int16)(lend + center_shift);
+    win.edges[3] = (int16)(rstart + center_shift);
+    win.edges[4] = (int16)(rstart + ppu->extraFrameRight);
     win.edges[5] = (int16)(256 + ppu->extraFrameRight);
     ws_bias[0] = (int16)ppu->extraFrameLeft;
     ws_bias[2] = (int16)-center_shift;

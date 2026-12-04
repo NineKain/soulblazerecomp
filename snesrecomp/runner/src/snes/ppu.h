@@ -235,6 +235,7 @@ struct Ppu {
   uint16_t extraFrameLeft, extraFrameRight;
   // Widescreen BG3 HUD split (see PpuSetWidescreenHudSplit). 0 height = off.
   uint8_t wsHudSplitHeight, wsHudLeftEnd, wsHudRightStart;
+  uint8_t wsCenterY0, wsCenterY1, wsCenterLeftEnd, wsCenterRightStart; /* BG3 rows kept at the frame centre (dialogue) */
   uint8_t wsHudBottomY0, wsHudBottomY1;   /* optional second HUD band [y0,y1) for the big-tile BG3 split */
   // Widescreen HUD OAM anchor (see PpuSetWsHudOamShiftRange): an OAM slot
   // range near either native screen edge can move outward with the live
@@ -871,6 +872,11 @@ void PpuSetWidescreenHudAlwaysVisible(Ppu *ppu, bool enabled);
 // has elements at the top AND the bottom of the picture can be pinned to the
 // corners without touching the rows between. y1<=y0 disables. Re-apply per frame.
 void PpuSetWidescreenHudBottomBand(Ppu *ppu, uint8_t y0, uint8_t y1);
+// BG3 scanlines [y0,y1): keep columns [left_end,right_start) at the centre of the
+// physical frame even when view anchoring slid the world origin (dialogue boxes);
+// the outer columns anchor to the frame edges. 0/empty disables. Re-apply per frame.
+void PpuSetWidescreenCenterBand(Ppu *ppu, uint8_t y0, uint8_t y1, uint8_t left_end,
+                                uint8_t right_start);
 
 // Configure the vertical band and native left/right anchor thresholds used by
 // the OAM HUD shifter without enabling the BG3 HUD split. Height may cover the

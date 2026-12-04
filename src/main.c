@@ -146,11 +146,13 @@ static void SoulBlazerBeginFrame(unsigned n)
             PpuSetWidescreenHudSplit(g_ppu, hud ? 36 : 0, 120, 130);   /* LVL/EXP/HP left, GEM counts right */
             PpuSetWidescreenHudBottomBand(g_ppu, 0, 0);
             PpuSetWidescreenHudAlwaysVisible(g_ppu, hud != 0);
+            PpuSetWidescreenCenterBand(g_ppu, 64, 224, 8, 248);   /* dialogue boxes stay centred */
         } else {
             PpuSetWidescreenLayerClamp(g_ppu, 0x0F); PpuSetWidescreenLayerMirror(g_ppu, 0x00);
             PpuSetWidescreenHudSplit(g_ppu, 0, 0, 0);
             PpuSetWidescreenHudBottomBand(g_ppu, 0, 0);
             PpuSetWidescreenHudAlwaysVisible(g_ppu, false);
+            PpuSetWidescreenCenterBand(g_ppu, 0, 0, 0, 0);
         }
         if (g_ppu->renderBuffer) memset(g_ppu->renderBuffer, 0, (size_t)g_ppu->renderPitch * 224);
     }

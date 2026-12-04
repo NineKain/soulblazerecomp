@@ -9,8 +9,7 @@ Run SoulBlazerSNESRecomp (or .exe). The launcher asks for the ROM the first
 time and remembers it. Insert opens the settings menu.
 
 Status: widescreen works in scrolling maps; fixed rooms, menus and dialogue stay
-4:3 with black bars. Text speed is in the settings menu. Known gaps: dialogue
-boxes shift at map edges; bosses and transitions untested.
+4:3 with black bars. Text speed is in the settings menu. Known gaps: bosses and transitions untested.
 
 Default keys: arrows = move, X = A, Z = B, S = X, A = Y, C/V = L/R,
 Enter = Start, Right Shift = Select. Rebind in keybinds.ini.

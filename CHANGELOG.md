@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- Dialogue boxes and other text in the lower screen now stay centred in the widescreen frame, including at map edges (new renderer option PpuSetWidescreenCenterBand for the BG3 text layer).
+
 ## 0.2.1
 - Fixed: maps whose terrain scrolls on the other background layer (e.g. the swamp/island areas) snapped back to 4:3.
 - Fixed: stale/garbled strip on the right side in widescreen. The tile ring loader now loads the margin columns ahead of the camera, and the map-load fill starts at the left margin.
