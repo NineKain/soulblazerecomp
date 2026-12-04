@@ -56,6 +56,32 @@
 static inline int PW(int a) { return g_ram[a] | (g_ram[a + 1] << 8); }
 static inline int PB(int a) { return g_ram[a]; }
 static int g_wsL, g_wsR;
+/* Controls: in menus and dialogue A is interact/confirm and B is cancel (the game has them the other way
+ * round); in free play B stays the sword and A stays interact. Pad bits: B=0x001, A=0x100. */
+static int SbTextBoxOpen(void)
+{
+    if (!g_ppu) return 0;
+    const uint16_t *m = g_ppu->vram + PPU_bgTilemapAdr(g_ppu, 2);
+    int c = 0, v0 = m[27 * 32];
+    for (int i = 8 * 32; i < 28 * 32; i++) if (m[i] != v0) c++;
+    return c > 24;
+}
+static uint32_t SoulBlazerExtraInputs(uint32_t human)
+{
+    static int prev, hold;
+    int swap = 0;
+    if (g_ppu) {
+        int gameplay = (g_ppu->screenEnabled[0] & 0x10) != 0;
+        swap = SbMenu_SwapAB() && (!gameplay || SbTextBoxOpen());
+    }
+    if (swap != prev) { prev = swap; hold = 1; }          /* no phantom press while A/B are still down */
+    if (hold) { if (human & 0x101) return 0x80000000u | (human & ~0x101u); hold = 0; }
+    if (swap) {
+        uint32_t a = (human & 0x100) ? 1 : 0, b = (human & 1) ? 0x100 : 0;
+        return 0x80000000u | ((human & ~0x101u) | a | b);
+    }
+    return 0;
+}
 static int g_wsSpan, g_wsGp, g_textBusy, g_textRun;
 static int SoulBlazerWantTurbo(void) { return g_textBusy; }
 /* Left/right margin split for a camera position: keep the hero centred, never show past the map edge. */
@@ -270,6 +296,7 @@ static const SnesDesktopHostGame kGameHost = {
     .build_version       = SNES_GAME_VERSION,
     .game_info           = &kGameInfo,
     .num_players         = 1,
+    .extra_inputs        = SoulBlazerExtraInputs,
     .want_turbo          = SoulBlazerWantTurbo,
     .begin_sim_frame     = SoulBlazerBeginFrame,
     .widescreen_supported = 1, .native_widescreen = 1,

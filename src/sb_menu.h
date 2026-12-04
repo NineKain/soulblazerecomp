@@ -23,6 +23,7 @@ double SbMenu_FixedAspect(void);     /* displayed w/h of a fixed mode; 0 for Aut
 int    SbMenu_WindowBaseWidth(void);
 int    SbMenu_WideActors(void);      /* draw actors in the margins */
 int    SbMenu_HudCorners(void);      /* pin the BG3 HUD to the frame corner */
+int    SbMenu_SwapAB(void);          /* 1: A confirms / B cancels in menus and dialogue */
 int    SbMenu_TextSpeed(void);       /* 0 normal, 1 fast, 2 fastest dialogue typing */
 int    SbMenu_ViewSlide(void);       /* slide the view at room edges */ /* window width at scale 1 (height is 224) */
 

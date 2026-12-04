@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+- Controls: in menus and while a text box is open, A now confirms/interacts and B cancels (the game has them the other way round). In free play nothing changes: B stays the sword. Turn it off with `swapab=0` in `sb_menu.ini` (no menu row yet).
+- Fixed: the INSTANT text speed was not loaded from `sb_menu.ini` (it fell back to FASTEST). Instant now really fast-forwards while text types (a small TURBO tag shows meanwhile).
+
 ## 0.2.2
 - Dialogue boxes and other text in the lower screen now stay centred in the widescreen frame, including at map edges (new renderer option PpuSetWidescreenCenterBand for the BG3 text layer).
 

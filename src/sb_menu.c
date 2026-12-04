@@ -55,6 +55,7 @@ static int g_aspect = kSbAspect_Auto;
 static int g_aspect_loaded;
 static int g_edges = 0;        /* 0 extend, 2 black (1 = retired mirror mode) */
 static int g_actors = 1;       /* draw actors in the widescreen margins */
+static int g_swapab = 1;      /* menus/dialogue: A confirms, B cancels (sword stays on B in play) */
 static int g_textspeed = 0;   /* dialogue typing: 0 normal (1 char / 3 frames), 1 fast (1 / 2), 2 fastest (1 / frame), 3 instant (fast-forwards while text types) */
 static int g_fades = 1;       /* room transitions: 0 normal, 1 fast, 2 faster */
 static int g_skipintro = 1;    /* Start skips the opening cutscene */
@@ -116,7 +117,8 @@ static void AspectLoad(void) {
     else if (!strcmp(k, "hud")) g_hud = v != 0;
     else if (!strcmp(k, "skipintro")) g_skipintro = v != 0;
     else if (!strcmp(k, "fades")) g_fades = v < 0 ? 0 : v > 3 ? 3 : v;
-    else if (!strcmp(k, "textspeed")) g_textspeed = v < 0 ? 0 : v > 2 ? 2 : v;
+    else if (!strcmp(k, "swapab")) g_swapab = v ? 1 : 0;
+    else if (!strcmp(k, "textspeed")) g_textspeed = v < 0 ? 0 : v > 3 ? 3 : v;
     else if (!strcmp(k, "fps")) g_fps = v != 0;
     else if (!strcmp(k, "crtscan")) g_crt_scan = v < 0 ? 0 : v > 100 ? 100 : v;
     else if (!strcmp(k, "crtblur")) g_crt_blur = v < 0 ? 0 : v > 100 ? 100 : v;
@@ -142,9 +144,9 @@ static void AspectSave(void) {
   if (!path[0]) return;
   FILE *f = fopen(path, "w");
   if (!f) return;
-  fprintf(f, "aspect=%d\nedges=%d\nactors=%d\nslide=%d\nhud=%d\nskipintro=%d\nfps=%d\ntextspeed=%d\nfades=%d\n"
+  fprintf(f, "aspect=%d\nedges=%d\nactors=%d\nslide=%d\nhud=%d\nskipintro=%d\nfps=%d\ntextspeed=%d\nswapab=%d\nfades=%d\n"
           "crtscan=%d\ncrtblur=%d\ncrtglow=%d\ncrtmask=%d\ncrtbright=%d\n",
-          g_aspect, g_edges, g_actors, g_slide, g_hud, g_skipintro, g_fps, g_textspeed, g_fades,
+          g_aspect, g_edges, g_actors, g_slide, g_hud, g_skipintro, g_fps, g_textspeed, g_swapab, g_fades,
           g_crt_scan, g_crt_blur, g_crt_glow, g_crt_mask, g_crt_bright);
   fclose(f);
 }
@@ -152,6 +154,7 @@ static void AspectSave(void) {
 int SbMenu_WideActors(void) { if (!g_aspect_loaded) AspectLoad(); return g_actors; }
 int SbMenu_HudCorners(void) { if (!g_aspect_loaded) AspectLoad(); return g_hud; }
 int SbMenu_BlackEdges(void) { if (!g_aspect_loaded) AspectLoad(); return g_edges == 2; }
+int SbMenu_SwapAB(void) { if (!g_aspect_loaded) AspectLoad(); return g_swapab; }
 int SbMenu_TextSpeed(void) { if (!g_aspect_loaded) AspectLoad(); return g_textspeed; }
 int SbMenu_ViewSlide(void)  { return 0; } /* off: the 4:3 picture stays centred, character stays where the game puts him */
 
