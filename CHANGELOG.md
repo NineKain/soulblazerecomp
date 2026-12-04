@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+- Settings menu: new "A=OK  B=CANCEL" ON/OFF row for the A/B swap (menus and dialogue only; sword stays on B).
+- Widescreen re-checked in the swamp save: walking in all four directions, enemies and bridges in the margins, no stale columns, hero centred mid-map and drifting only at real map edges.
+
 ## 0.2.3
 - Controls: in menus and while a text box is open, A now confirms/interacts and B cancels (the game has them the other way round). In free play nothing changes: B stays the sword. Turn it off with `swapab=0` in `sb_menu.ini` (no menu row yet).
 - Fixed: the INSTANT text speed was not loaded from `sb_menu.ini` (it fell back to FASTEST). Instant now really fast-forwards while text types (a small TURBO tag shows meanwhile).

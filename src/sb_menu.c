@@ -370,7 +370,7 @@ static struct {
 
 static int RowCount(void) {
   switch (M.scr) {
-  case SCR_MAIN: return 7;
+  case SCR_MAIN: return 8;
   case SCR_VIDEO: return 9;
   case SCR_WIDE: return 5;
   case SCR_CONTROLS: return 3;
@@ -412,6 +412,7 @@ static void Adjust(int d) {
   case SCR_MAIN:
     if (r == 2) snesrecomp_set_volume(Clampi(g_config.volume + d * 5, 0, 100));
     else if (r == 3) { g_textspeed = Clampi(g_textspeed + d, 0, 3); AspectSave(); }
+    else if (r == 4) { g_swapab = !g_swapab; AspectSave(); }
     break;
   case SCR_VIDEO:
     switch (r) {
@@ -466,9 +467,10 @@ static void Activate(void) {
     else if (r == 1) M.scr = SCR_WIDE;
     else if (r == 2) { /* slider: left/right */ }
     else if (r == 3) { g_textspeed = (g_textspeed + 1) % 4; AspectSave(); }
-    else if (r == 4) { M.scr = SCR_CONTROLS; }
-    else if (r == 5) { Close(); }
-    else if (r == 6) {
+    else if (r == 4) { g_swapab = !g_swapab; AspectSave(); }
+    else if (r == 5) { M.scr = SCR_CONTROLS; }
+    else if (r == 6) { Close(); }
+    else if (r == 7) {
       if (M.quit_armed) snesrecomp_request_exit();
       M.quit_armed = !M.quit_armed;
     }
@@ -705,9 +707,10 @@ static void DrawMain(void) {
   Slider(y, g_config.volume, s == 2); y += st;
   Row(3, y, "TEXT SPEED", C_LIGHT);
   Choice(y, kTextName[g_textspeed], s == 3, g_textspeed ? C_GREEN : C_MID); y += st;
-  Row(4, y, "CONTROLS", C_LIGHT); TextR(240, y, ">>", C_BLUE); y += st;
-  Row(5, y, "RESUME", C_LIGHT); y += st;
-  Row(6, y, M.quit_armed ? "SURE? PRESS AGAIN" : "QUIT GAME", M.quit_armed ? C_RED : C_LIGHT);
+  Row(4, y, "A=OK  B=CANCEL", C_LIGHT); Toggle(y, g_swapab, s == 4); y += st;
+  Row(5, y, "CONTROLS", C_LIGHT); TextR(240, y, ">>", C_BLUE); y += st;
+  Row(6, y, "RESUME", C_LIGHT); y += st;
+  Row(7, y, M.quit_armed ? "SURE? PRESS AGAIN" : "QUIT GAME", M.quit_armed ? C_RED : C_LIGHT);
   Footer("INSERT OR PS BUTTON CLOSES");
 }
 
