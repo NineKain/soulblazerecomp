@@ -82,7 +82,7 @@ static uint32_t SoulBlazerExtraInputs(uint32_t human)
     }
     return 0;
 }
-static int g_wsSpan, g_wsGp, g_textBusy, g_textRun;
+static int g_wsSpan, g_wsGp, g_wsEdge, g_textBusy, g_textRun;
 static int SoulBlazerWantTurbo(void) { return g_textBusy; }
 /* Left/right margin split for a camera position: keep the hero centred, never show past the map edge. */
 static void SbMargins(int cam, int mapw, int span, int *pl, int *pr)
@@ -102,9 +102,9 @@ static void SbMargins(int cam, int mapw, int span, int *pl, int *pr)
  * on map load): start the 512 px ring at the left margin edge instead of the 256 px page boundary. */
 static void SbRingHook(CpuState *cpu, uint32_t pc)
 {
-    if (!g_wsGp || g_wsSpan <= 0) return;
+    if (g_wsEdge <= 0) return;
     int x = cpu->X & 0xFFFF, cam = (int16_t)PW(0x33a + x), mapw = PW(0x342 + x), l, r;
-    SbMargins(cam, mapw, g_wsSpan, &l, &r);
+    SbMargins(cam, mapw, g_wsEdge, &l, &r);
     switch (pc & 0x7FFFFF) {
     case 0x028172: cpu->A = (cpu->A & 0xFFFF) == 0x100 ? (uint16_t)(0x100 + r) : (uint16_t)(-l); break;
     case 0x0282B3: cpu->A = (uint16_t)((cam - l) & 0x0FF0); break;
@@ -162,6 +162,7 @@ static void SoulBlazerBeginFrame(unsigned n)
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
             SbMargins(camx, mapw, span, &l, &r);
         }
+        g_wsEdge = SbMenu_BlackEdges() ? 0 : span;   /* ring loader margins, also on the first frame of a map */
         g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;
         PpuSetExtraSideSpace(g_ppu, l, r, 0);
         g_wsL = SbMenu_WideActors() ? l : -16; g_wsR = SbMenu_WideActors() ? r : -16;

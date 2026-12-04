@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5
+- Widescreen hardening: the tile-ring loader margins no longer depend on the previous frame being a scrolling map, so the first frame of a map entered from a room, menu or load should not show a stale strip on the right. Not verified on a real map transition (no save available); regression-checked in the grass and swamp saves.
+
 ## 0.2.4
 - Settings menu: new "A=OK  B=CANCEL" ON/OFF row for the A/B swap (menus and dialogue only; sword stays on B).
 - Widescreen re-checked in the swamp save: walking in all four directions, enemies and bridges in the margins, no stale columns, hero centred mid-map and drifting only at real map edges.
