@@ -13,15 +13,25 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 0.2.5 (pre-release). Widescreen works in scrolling outdoor/dungeon
-maps: real extra terrain on both sides, hero centred, HUD in the corners,
-actors drawn in the margins. Fixed single-screen rooms, menus and dialogue
-stay 4:3 with black bars. New in this version: TEXT SPEED (normal / fast /
-fastest / instant) in the settings menu.
+Version 1.0.0.
 
-Known gaps: bosses, level transitions and long walks are untested; the
-Windows build has never been run on real hardware. Checked so far: boot,
-title, name entry, intro, and one grass/river area with the widescreen view.
+**Widescreen.** In scrolling maps the picture is extended with real map data
+on both sides (up to 2:1), the hero stays centred except at true map edges,
+the HUD sits in the corners, actors are drawn in the margins, and dialogue
+boxes stay centred. Fixed single-screen rooms (Heaven, shops) and menus stay
+4:3 with black bars, so nothing is stretched or cut.
+
+**Quality of life.** Text speed (normal / fast / fastest / instant), an
+"A=OK B=CANCEL" option (A confirms and B cancels in menus and dialogue; the
+sword stays on B in play), a subtle CRT filter, save states, turbo and rewind.
+
+**Tested and not tested.** Tested on Linux with a handful of save states: the
+boot/title/intro flow, three scrolling areas (grass/river, cliffs, swamp),
+Heaven, one NPC dialogue, the Select and settings menus. **Not tested:** boss
+fights, level-to-level transitions, a full playthrough, the right-hand map
+edge, and the Windows build on real hardware (it is cross-compiled and boots
+the same code, but nobody has run it yet). If you hit a glitch, a save state
+from just before it is the most useful report.
 
 ## ROM identity
 
@@ -96,13 +106,13 @@ than mis-executing ten frames in.
 | `src/gen/` | Generated C. Never committed — regenerate locally |
 | `snesrecomp/` | Framework submodule (owns `lib/recomp-net`, `lib/retcomm-rbengine`) |
 | `tools/` | `regen.sh` — the ROM → C pipeline |
-| `scripts/` | `package_release.sh` — player-facing zip |
+| `scripts/` | `make_dist.sh` — player-facing Linux tarball and Windows zip |
 | `framework_pins.txt` | Exact framework commits this project was scaffolded against |
 
 ## Controls and settings
 
 Keyboard bindings live in `keybinds.ini`; Insert (or the pad's Guide button) opens the settings menu.
-Settings include aspect ratio, widescreen options (black edges, actors in margins, HUD corners), volume, CRT filter and rebinding.
+Settings include aspect ratio, widescreen options (black edges, actors in margins, HUD corners), volume, text speed, the A/B swap, CRT filter and rebinding. Settings are stored in `sb_menu.ini` next to the executable.
 
 ## Multiplayer
 

@@ -1,12 +1,10 @@
 # Roadmap
 
-## 0.1.0: pre-release
+## 1.0.0
+Native Linux/Windows port: true widescreen in scrolling maps, centred dialogue, text speed, A/B swap option, CRT filter.
 
-Native port with 4:3 picture, centred, black bars. No widescreen yet.
-
-## 0.2.0: widescreen
-Done: margins in scrolling maps, actor culling widened (00:85D3 hook), HUD corners, text speed.
-
-## Next
-- Check tile-object windows (02:8779/886C/8934), bosses, transitions, long walks.
+## After 1.0
+- Test bosses, level transitions and the right-hand map edge; fix what turns up.
+- Check the other tile-object windows (02:8779 / 886C / 8934) in very wide aspects.
 - Run the Windows build on real hardware.
+- Decide the licence (currently the scaffold default, PolyForm Noncommercial).

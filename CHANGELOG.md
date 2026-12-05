@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.0
+First stable release. No code changes since 0.2.5; documentation brought up to date and the known-untested areas stated plainly in the README.
+
 ## 0.2.5
 - Widescreen hardening: the tile-ring loader margins no longer depend on the previous frame being a scrolling map, so the first frame of a map entered from a room, menu or load should not show a stale strip on the right. Not verified on a real map transition (no save available); regression-checked in the grass and swamp saves.
 
