@@ -13,7 +13,7 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 1.0.0.
+Version 1.0.1.
 
 **Widescreen.** In scrolling maps the picture is extended with real map data
 on both sides (up to 2:1), the hero stays centred except at true map edges,
@@ -112,7 +112,7 @@ than mis-executing ten frames in.
 ## Controls and settings
 
 Keyboard bindings live in `keybinds.ini`; Insert (or the pad's Guide button) opens the settings menu.
-Settings include aspect ratio, widescreen options (black edges, actors in margins, HUD corners), volume, text speed, the A/B swap, CRT filter and rebinding. Settings are stored in `sb_menu.ini` next to the executable.
+Settings include aspect ratio, widescreen options (black edges, actors in margins, HUD corners), volume, text speed, the A/B swap, stick deadzone, CRT filter and rebinding. Settings are stored in `sb_menu.ini` next to the executable.
 
 ## Multiplayer
 

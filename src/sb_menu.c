@@ -55,6 +55,7 @@ static int g_aspect = kSbAspect_Auto;
 static int g_aspect_loaded;
 static int g_edges = 0;        /* 0 extend, 2 black (1 = retired mirror mode) */
 static int g_actors = 1;       /* draw actors in the widescreen margins */
+static int g_deadzone = 0;    /* stick deadzone in percent; 0 = leave the config.ini value */
 static int g_swapab = 1;      /* menus/dialogue: A confirms, B cancels (sword stays on B in play) */
 static int g_textspeed = 0;   /* dialogue typing: 0 normal (1 char / 3 frames), 1 fast (1 / 2), 2 fastest (1 / frame), 3 instant (fast-forwards while text types) */
 static int g_fades = 1;       /* room transitions: 0 normal, 1 fast, 2 faster */
@@ -117,6 +118,7 @@ static void AspectLoad(void) {
     else if (!strcmp(k, "hud")) g_hud = v != 0;
     else if (!strcmp(k, "skipintro")) g_skipintro = v != 0;
     else if (!strcmp(k, "fades")) g_fades = v < 0 ? 0 : v > 3 ? 3 : v;
+    else if (!strcmp(k, "deadzone")) g_deadzone = v < 0 ? 0 : v > 60 ? 60 : v;
     else if (!strcmp(k, "swapab")) g_swapab = v ? 1 : 0;
     else if (!strcmp(k, "textspeed")) g_textspeed = v < 0 ? 0 : v > 3 ? 3 : v;
     else if (!strcmp(k, "fps")) g_fps = v != 0;
@@ -144,9 +146,9 @@ static void AspectSave(void) {
   if (!path[0]) return;
   FILE *f = fopen(path, "w");
   if (!f) return;
-  fprintf(f, "aspect=%d\nedges=%d\nactors=%d\nslide=%d\nhud=%d\nskipintro=%d\nfps=%d\ntextspeed=%d\nswapab=%d\nfades=%d\n"
+  fprintf(f, "aspect=%d\nedges=%d\nactors=%d\nslide=%d\nhud=%d\nskipintro=%d\nfps=%d\ntextspeed=%d\nswapab=%d\ndeadzone=%d\nfades=%d\n"
           "crtscan=%d\ncrtblur=%d\ncrtglow=%d\ncrtmask=%d\ncrtbright=%d\n",
-          g_aspect, g_edges, g_actors, g_slide, g_hud, g_skipintro, g_fps, g_textspeed, g_swapab, g_fades,
+          g_aspect, g_edges, g_actors, g_slide, g_hud, g_skipintro, g_fps, g_textspeed, g_swapab, g_deadzone, g_fades,
           g_crt_scan, g_crt_blur, g_crt_glow, g_crt_mask, g_crt_bright);
   fclose(f);
 }
@@ -187,6 +189,7 @@ static const char *const kEdgeName[3] = { "EXTEND", "EXTEND", "BLACK" };
  * the native edge; Black clamps the backgrounds to the original 256 columns. */
 void SbMenu_ApplyEdges(void) {
   if (!g_aspect_loaded) AspectLoad();
+  if (g_deadzone > 0) g_config.gamepad_deadzone = (g_deadzone * 32767 + 50) / 100;
   if (!g_ppu) return;
   PpuSetWidescreenLayerClamp(g_ppu, g_edges == 2 ? 0x0F : 0x00);
   PpuSetWidescreenLayerMirror(g_ppu, g_edges == 1 ? 0x0F : 0x00);
@@ -373,7 +376,7 @@ static int RowCount(void) {
   case SCR_MAIN: return 8;
   case SCR_VIDEO: return 9;
   case SCR_WIDE: return 5;
-  case SCR_CONTROLS: return 3;
+  case SCR_CONTROLS: return 4;
   case SCR_CRT: return 8;
   default: return NB + 2;   /* buttons, reset, back */
   }
@@ -413,6 +416,13 @@ static void Adjust(int d) {
     if (r == 2) snesrecomp_set_volume(Clampi(g_config.volume + d * 5, 0, 100));
     else if (r == 3) { g_textspeed = Clampi(g_textspeed + d, 0, 3); AspectSave(); }
     else if (r == 4) { g_swapab = !g_swapab; AspectSave(); }
+    break;
+  case SCR_CONTROLS:
+    if (r == 2) {
+      int cur = g_deadzone > 0 ? g_deadzone : (g_config.gamepad_deadzone * 100 + 16383) / 32767;
+      g_deadzone = Clampi(cur + d * 5, 5, 60);
+      g_config.gamepad_deadzone = (g_deadzone * 32767 + 50) / 100; AspectSave();
+    }
     break;
   case SCR_VIDEO:
     switch (r) {
@@ -491,6 +501,7 @@ static void Activate(void) {
   case SCR_CONTROLS:
     if (r == 0) M.scr = SCR_KEYS;
     else if (r == 1) { M.scr = SCR_PADS; PadLoad(); }
+    else if (r == 2) Adjust(1);
     else Back();
     break;
   case SCR_KEYS:
@@ -799,7 +810,10 @@ static void DrawControls(void) {
   TextR(240, 40, ">>", C_BLUE);
   Row(1, 58, "CONTROLLER", C_LIGHT);
   TextR(240, 58, ">>", C_BLUE);
-  Row(2, 76, "BACK", C_LIGHT);
+  Row(2, 76, "STICK DEADZONE", C_LIGHT);
+  { char b[16]; snprintf(b, sizeof b, "%d%%", (g_config.gamepad_deadzone * 100 + 16383) / 32767);
+    Choice(76, b, M.sel[SCR_CONTROLS] == 2, C_BLUE); }
+  Row(3, 94, "BACK", C_LIGHT);
   Fill(7, 174, 242, 1, C_MID);
   TextC(182, "PLAYER 1 BUTTON MAPPING", C_DIM);
   TextC(194, "INSERT OR PS BUTTON CLOSES", C_DIM);

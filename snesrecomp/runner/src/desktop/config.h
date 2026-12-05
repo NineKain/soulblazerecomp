@@ -285,8 +285,8 @@ void ConfigEnableRewindKeys(void);
 /* Analog stick deadzone, in raw axis units of a 32767 full scale. 10% is the
  * default because it clears a resting stick on the pads players actually own
  * without eating a third of the throw, which 10000 (30%) did. */
-#define SNES_CONFIG_DEFAULT_DEADZONE 3277
-#define SNES_CONFIG_LEGACY_DEADZONE  10000
+#define SNES_CONFIG_DEFAULT_DEADZONE 8192   /* 25%: 10% let a slightly off-centre stick walk the hero */
+#define SNES_CONFIG_LEGACY_DEADZONE  3277    /* the previous 10% default: migrated to the new one */
 // Persist the launcher-editable settings back into `filename` (or config.ini)
 // with a surgical, comment-preserving in-place update. Called after the GUI
 // launcher returns PLAY.

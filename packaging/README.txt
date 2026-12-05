@@ -1,4 +1,4 @@
-Soul Blazer Recomp 1.0.0
+Soul Blazer Recomp 1.0.1
 
 A native PC port of Soul Blazer, built by static recompilation with snesrecomp.
 You need your own ROM: Soul Blazer Relocalization v1.1 (USA, 1 MiB, SHA-256
@@ -12,7 +12,7 @@ Widescreen works in scrolling maps (extra real picture on the sides, hero centre
 HUD in the corners, dialogue centred). Fixed rooms and menus stay 4:3 with black bars.
 Settings (Insert): aspect, widescreen options, volume, TEXT SPEED (normal / fast /
 fastest / instant), "A=OK B=CANCEL" (A confirms, B cancels in menus and dialogue;
-sword stays on B), CRT filter, rebinding.
+sword stays on B), CRT filter, rebinding, stick deadzone (Controls).
 Not tested: boss fights, level transitions, the Windows build on real hardware.
 
 Default keys: arrows = move, X = A, Z = B, S = X, A = Y, C/V = L/R,

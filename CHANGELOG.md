@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+- Fixed: the hero walking by itself with a slightly off-centre analog stick. The default stick deadzone was 10%; it is now 25%, and an existing config.ini still holding the old 10% default is moved to the new one automatically.
+- New: STICK DEADZONE (5-60%) in Settings > Controls.
+
 ## 1.0.0
 First stable release. No code changes since 0.2.5; documentation brought up to date and the known-untested areas stated plainly in the README.
 
