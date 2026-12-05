@@ -13,7 +13,7 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 1.0.1.
+Version 1.0.2.
 
 **Widescreen.** In scrolling maps the picture is extended with real map data
 on both sides (up to 2:1), the hero stays centred except at true map edges,

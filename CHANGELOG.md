@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+- Fixed: the pause/area-name banner ("Mine, West Passage") showed scrambled glyphs because it straddled the boundary between the HUD zone and the centred text zone. The two zones now meet below it.
+- Fixed: the ENEMY health bar sat in the middle of the screen instead of under the PLAYER bar. It is now pinned to the left corner with the rest of the HUD.
+
 ## 1.0.1
 - Fixed: the hero walking by itself with a slightly off-centre analog stick. The default stick deadzone was 10%; it is now 25%, and an existing config.ini still holding the old 10% default is moved to the new one automatically.
 - New: STICK DEADZONE (5-60%) in Settings > Controls.
