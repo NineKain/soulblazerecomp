@@ -1,4 +1,4 @@
-Soul Blazer Recomp 1.0.2
+Soul Blazer Recomp 1.1.0
 
 A native PC port of Soul Blazer, built by static recompilation with snesrecomp.
 You need your own ROM: Soul Blazer Relocalization v1.1 (USA, 1 MiB, SHA-256
@@ -25,3 +25,5 @@ Credits
   This port is not affiliated with them.
 - snesrecomp and recomp-ui frameworks (see the license files included).
 - Launcher art and icon: original, made for this project.
+
+MSU-1 music: put the pack's sb_msu1-<N>.pcm files next to the game executable (or in an msu1 folder). Without them the normal music plays.

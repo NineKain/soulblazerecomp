@@ -202,6 +202,9 @@ static void msu_resolve_base_if_dir(void) {
     fflush(stdout);
 }
 
+static bool s_default_auto;
+void msu1_set_default_auto(bool on) { s_default_auto = on; }
+
 void msu1_init(void) {
     /* Cold game/profile changes may initialize again in the same process. */
     if (g.track) fclose(g.track);
@@ -210,6 +213,7 @@ void msu1_init(void) {
     s_mix_phase = 0; s_mix_consumed = 0; s_mix_carry_count = 0;
     g.volume = 255;  /* full unless the game says otherwise */
     const char *e = getenv("SNESRECOMP_MSU1");
+    if ((!e || !*e) && s_default_auto) e = "auto";   /* game opted in (pack files decide) */
     if (!e || !*e) return;                 /* default-OFF, silent, byte-identical */
     g.armed = true;
     if (ci_eq(e, "1") || ci_eq(e, "on") || ci_eq(e, "auto") || ci_eq(e, "true")) {

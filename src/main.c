@@ -49,6 +49,7 @@
 #include "snes/ppu.h"
 #include "snes/ws_shadow.h"
 #include "snes/interp_bridge.h"
+#include "snes/msu1.h"
 #include "desktop/config.h"
 #include "desktop/display_aspect.h"
 #include "sb_menu.h"
@@ -56,6 +57,81 @@
 static inline int PW(int a) { return g_ram[a] | (g_ram[a + 1] << 8); }
 static inline int PB(int a) { return g_ram[a]; }
 static int g_wsL, g_wsR;
+
+/* ---- MSU-1 music (native port of Conn's Soul Blazer MSU-1 patch logic; the patch ROM itself is not used) ----
+ * The pack tracks are sb_msu1-<N>.pcm where N is the song id in $002A (with the patch's variants for
+ * souls/leo/boss). The original SPC commands still run; when a PCM track loads, SPC port 0 is zeroed
+ * so the SPC music does not play underneath. Without PCM files nothing changes (SPC music plays). */
+static int g_msuState, g_msuVol, g_msuFlag, g_msuSilence;
+static int SbMsuOn(void) { return msu1_enabled() && msu1_read(0x2002) == 0x53; }
+static void SbMsuSelect(CpuState *cpu, uint32_t pc)
+{
+    (void)cpu; (void)pc;
+    if (!SbMsuOn()) return;
+    int t = PB(0x2A), c = PB(0x29);
+    if (t == 0xED) { msu1_write(0x2007, 0); return; }
+    if (t == 0xEF) t = (c == 0xCA) ? 0xF1 : 0xEF;
+    else if (t == 0xC6) t = (c == 0x6C) ? 0xC7 : 0xC6;
+    else if (t == 0xD2) t = (c == 0xE8) ? 0xD3 : 0xD2;
+    msu1_write(0x2006, 0); msu1_write(0x2004, (uint8_t)t); msu1_write(0x2005, 0);
+    g_msuState = 1; g_msuFlag = 0;
+    g_msuSilence = (msu1_read(0x2000) & 0x08) ? 0 : 1;
+}
+static void SbMsuNmi(CpuState *cpu, uint32_t pc)
+{
+    (void)cpu; (void)pc;
+    if (!SbMsuOn() || g_msuState == 0) return;
+    if (g_msuState == 0x10) {
+        if (g_msuVol >= 0x10 && g_msuVol - 3 >= 0x10) { g_msuVol -= 3; msu1_write(0x2006, (uint8_t)g_msuVol); return; }
+        msu1_write(0x2006, 0); g_msuVol = 0; g_msuState = 0; g_msuFlag = 1; return;
+    }
+    if (msu1_read(0x2000) & 0x40) return;               /* track still loading */
+    g_msuState = 0;
+    if (msu1_read(0x2000) & 0x08) return;               /* track missing: SPC music keeps playing */
+    if (g_msuSilence) { WriteReg(0x2140, 0); g_msuSilence = 0; }
+    msu1_write(0x2006, 0xFF); msu1_write(0x2007, 3);
+}
+static void SbMsuFade(CpuState *cpu, uint32_t pc)
+{
+    (void)pc; (void)cpu;
+    if (!SbMsuOn()) return;
+    g_msuState = 0x10; g_msuVol = 0xFF;
+    interp_bridge_pre_opcode_redirect(0x00ACBB);   /* skip the original SPC fade command */
+}
+static void SbMsuBossBug(CpuState *cpu, uint32_t pc)
+{
+    (void)pc;
+    if (!SbMsuOn() || g_msuFlag != 1) return;
+    g_msuFlag = 0; cpu->A &= 0xFF00;
+    interp_bridge_pre_opcode_redirect(0x00ACC6);
+}
+static void SbMsuPauseStart(CpuState *cpu, uint32_t pc)
+{
+    (void)cpu; (void)pc;
+    if (!SbMsuOn()) return;
+    msu1_write(0x2007, 0); interp_bridge_pre_opcode_redirect(0x04F588);
+}
+static void SbMsuPauseEnd(CpuState *cpu, uint32_t pc)
+{
+    (void)cpu; (void)pc;
+    if (!SbMsuOn()) return;
+    if (g_msuState == 0) msu1_write(0x2007, 3);
+    interp_bridge_pre_opcode_redirect(0x04F5CC);
+}
+static bool SbMsuResolve(void *ctx, const char *base, uint16_t track, char *path, size_t cap)
+{
+    (void)ctx;
+    char dir[600]; strncpy(dir, base, sizeof dir - 1); dir[sizeof dir - 1] = 0;
+    char *sl = strrchr(dir, '/'); char *bs = strrchr(dir, '\\'); if (bs > sl) sl = bs;
+    if (sl) *sl = 0; else strcpy(dir, ".");
+    const char *fmt[] = { "%s/sb_msu1-%u.pcm", "%s/msu1/sb_msu1-%u.pcm", "%s/MSU1/sb_msu1-%u.pcm", "%s-%u.pcm", "./sb_msu1-%.0s%u.pcm", "./msu1/sb_msu1-%.0s%u.pcm" };
+    for (int i = 0; i < 6; i++) {
+        if (i >= 4) snprintf(path, cap, fmt[i], "", (unsigned)track);
+        else snprintf(path, cap, fmt[i], i == 3 ? base : dir, (unsigned)track);
+        FILE *f = fopen(path, "rb"); if (f) { fclose(f); return true; }
+    }
+    return false;
+}
 /* Controls: in menus and dialogue A is interact/confirm and B is cancel (the game has them the other way
  * round); in free play B stays the sword and A stays interact. Pad bits: B=0x001, A=0x100. */
 static int SbTextBoxOpen(void)
@@ -127,7 +203,12 @@ static void SoulBlazerBeginFrame(unsigned n)
     SbMenu_ApplyEdges();
     static int hooked;
     if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook);
-        interp_bridge_add_pre_opcode_hook(0x028172, SbRingHook); interp_bridge_add_pre_opcode_hook(0x0282B3, SbRingHook); }
+        interp_bridge_add_pre_opcode_hook(0x028172, SbRingHook); interp_bridge_add_pre_opcode_hook(0x0282B3, SbRingHook);
+        msu1_set_track_resolver(SbMsuResolve, NULL);
+        interp_bridge_add_pre_opcode_hook(0x008349, SbMsuNmi);
+        interp_bridge_add_pre_opcode_hook(0x02B8F4, SbMsuSelect); interp_bridge_add_pre_opcode_hook(0x00AD33, SbMsuSelect);
+        interp_bridge_add_pre_opcode_hook(0x00ACB6, SbMsuFade); interp_bridge_add_pre_opcode_hook(0x00ACC3, SbMsuBossBug);
+        interp_bridge_add_pre_opcode_hook(0x04F583, SbMsuPauseStart); interp_bridge_add_pre_opcode_hook(0x04F5C7, SbMsuPauseEnd); }
     if (!g_ppu) return;
     PpuSetWidescreenViewAnchor(g_ppu, true);
     {   /* Dialogue typing: the game reloads a per-character delay counter with 3 and counts it
@@ -323,5 +404,6 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
+    msu1_set_default_auto(true);   /* MSU-1 music: inert unless sb_msu1-<N>.pcm files are present */
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }

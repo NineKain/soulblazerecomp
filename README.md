@@ -109,6 +109,9 @@ than mis-executing ten frames in.
 | `scripts/` | `make_dist.sh` — player-facing Linux tarball and Windows zip |
 | `framework_pins.txt` | Exact framework commits this project was scaffolded against |
 
+## MSU-1 music
+Put the pack's `sb_msu1-<N>.pcm` files next to the game executable (or the ROM, or an `msu1/` folder beside either). Tracks missing from the pack fall back to the original music. Port of the logic from Conn's Soul Blazer MSU-1 patch (https://www.zeldix.net/t1665-soul-blazer-msu1); the pack and its music belong to their authors and are not included. Not yet checked by ear, see CHANGELOG 1.1.0.
+
 ## Controls and settings
 
 Keyboard bindings live in `keybinds.ini`; Insert (or the pad's Guide button) opens the settings menu.

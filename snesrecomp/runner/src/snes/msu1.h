@@ -62,6 +62,10 @@ bool msu1_seek_playback(uint64_t source_frames);
  * Safe to call once at startup, before any register access. Idempotent. */
 void msu1_init(void);
 
+/* Game opt-in: arm in "auto" mode when SNESRECOMP_MSU1 is unset (call before startup).
+ * Inert in practice unless matching .pcm tracks exist. */
+void msu1_set_default_auto(bool on);
+
 /* True once msu1_init armed the chip AND a usable base path is known.
  * When false, msu1_read returns 0 and msu1_write / msu1_mix are no-ops. */
 bool msu1_enabled(void);

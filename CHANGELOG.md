@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- New: MSU-1 music. Drop the Soul Blazer MSU-1 pack (`sb_msu1-<N>.pcm` files) next to the game (or the ROM, or in an `msu1/` folder beside either) and the recomp streams them instead of the SPC music. No pack, no change: the original music plays, and any single missing track falls back to the SPC song.
+- The track logic is a native port of the song-id mapping, fades, boss and pause handling from Conn's Soul Blazer MSU-1 patch (the patch ROM itself is not needed; use the plain relocalization ROM). Pack authors: see the zeldix.net thread for the pack.
+- Verified: all hook sites fire, track ids (210, 177, 232 ...) are selected and loaded, and missing tracks fall back. NOT verified by ear (the test rig has no audio output): that the SPC music is fully silenced under a PCM track and that fades sound right.
+
 ## 1.0.2
 - Fixed: the pause/area-name banner ("Mine, West Passage") showed scrambled glyphs because it straddled the boundary between the HUD zone and the centred text zone. The two zones now meet below it.
 - Fixed: the ENEMY health bar sat in the middle of the screen instead of under the PLAYER bar. It is now pinned to the left corner with the rest of the HUD.
