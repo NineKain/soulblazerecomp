@@ -1,4 +1,4 @@
-Soul Blazer Recomp 1.1.0
+Soul Blazer Recomp 1.1.1
 
 A native PC port of Soul Blazer, built by static recompilation with snesrecomp.
 You need your own ROM: Soul Blazer Relocalization v1.1 (USA, 1 MiB, SHA-256

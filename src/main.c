@@ -118,6 +118,13 @@ static void SbMsuPauseEnd(CpuState *cpu, uint32_t pc)
     if (g_msuState == 0) msu1_write(0x2007, 3);
     interp_bridge_pre_opcode_redirect(0x04F5CC);
 }
+void SbMsu_OnStateLoaded(void)
+{   /* a loaded state restores the SPC song but not the host-side MSU-1 stream: restart it for the restored song */
+    if (!SbMsuOn()) return;
+    msu1_write(0x2007, 0);
+    g_msuState = 0; g_msuFlag = 0; g_msuSilence = 0;
+    if (PB(0x2A) != 0 && PB(0x2A) != 0xED) SbMsuSelect(NULL, 0);
+}
 static bool SbMsuResolve(void *ctx, const char *base, uint16_t track, char *path, size_t cap)
 {
     (void)ctx;

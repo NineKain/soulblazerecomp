@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Fixed: loading a savestate left the previous MSU-1 track playing. The track for the restored song is now started (or the SPC music used if that track is missing).
+
 ## 1.1.0
 - New: MSU-1 music. Drop the Soul Blazer MSU-1 pack (`sb_msu1-<N>.pcm` files) next to the game (or the ROM, or in an `msu1/` folder beside either) and the recomp streams them instead of the SPC music. No pack, no change: the original music plays, and any single missing track falls back to the SPC song.
 - The track logic is a native port of the song-id mapping, fades, boss and pause handling from Conn's Soul Blazer MSU-1 patch (the patch ROM itself is not needed; use the plain relocalization ROM). Pack authors: see the zeldix.net thread for the pack.
