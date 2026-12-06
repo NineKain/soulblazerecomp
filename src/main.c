@@ -278,11 +278,17 @@ static void SoulBlazerBeginFrame(unsigned n)
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
             SbMargins(camx, mapw, span, &l, &r);
         }
-        {   /* stale-margin triggers: a camera jump, or entering a scrolling view from a non-scrolling one */
-            static int pcx = -1, pcy = -1, pgp;
-            int cy = PW(0x33c);
-            if (gp && g_refill == 0 && ((pgp && pcx >= 0 && (abs(camx - pcx) > 24 || abs(cy - pcy) > 24)) || (!pgp && pcx >= 0))) g_refill = 1;
-            pcx = camx; pcy = cy; pgp = gp;
+        {   /* stale-margin triggers: a camera jump, a new map size, entering a scrolling view from a
+             * non-scrolling one, and a second pass shortly after (the game can still move the camera
+             * once the hero is placed on a freshly entered map) */
+            static int pcx = -1, pcy = -1, pgp, pmw, pmh, again;
+            int cy = PW(0x33c), mh = PW(0x344);
+            if (gp) {
+                int trig = (pgp && pcx >= 0 && (abs(camx - pcx) > 16 || abs(cy - pcy) > 16)) || (pgp && (mapw != pmw || mh != pmh)) || (!pgp && pcx >= 0);
+                if (trig) again = 20;
+                if (g_refill == 0 && (trig || (again > 0 && --again == 0))) g_refill = 1;
+            } else again = 0;
+            pcx = camx; pcy = cy; pgp = gp; pmw = mapw; pmh = mh;
         }
         g_wsEdge = SbMenu_BlackEdges() ? 0 : span;   /* ring loader margins, also on the first frame of a map */
         g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;

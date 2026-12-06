@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.3
+- Fixed: a freshly entered map could still show half the screen from the previous map (your "Mine, West Passage" save). The margin refill now also runs when the map size changes and once more about a third of a second after a map or view change, because the game moves the camera after placing the hero. Your save loads clean and walking around it stays clean; a live map entry still could not be triggered here.
+
 ## 1.1.2
 - Fixed: stale blocks of tiles in the widescreen margins (a chopped-off waterfall, pieces of another screen) after a screen transition, a map entry or loading a state. When the camera jumps, a scrolling view starts, or a state is loaded, the game's own map fill now runs once so the margins hold the right tiles. Checked on the three saves that showed it (waterfall, bridge/pier, and the transition ones); the live map-entry transition itself still could not be triggered here.
 - Known: the translucent mist layer repeats every 512 px, so its cloud shapes can show a seam in very wide views. This is how the original layer is built, not a loading error.
