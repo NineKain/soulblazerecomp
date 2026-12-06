@@ -62,6 +62,7 @@ static int g_wsL, g_wsR;
  * The pack tracks are sb_msu1-<N>.pcm where N is the song id in $002A (with the patch's variants for
  * souls/leo/boss). The original SPC commands still run; when a PCM track loads, SPC port 0 is zeroed
  * so the SPC music does not play underneath. Without PCM files nothing changes (SPC music plays). */
+static int g_refill;                 /* 1 = margin refill wanted, 2 = running */
 static int g_msuState, g_msuVol, g_msuFlag, g_msuSilence;
 static int SbMsuOn(void) { return msu1_enabled() && msu1_read(0x2002) == 0x53; }
 static void SbMsuSelect(CpuState *cpu, uint32_t pc)
@@ -119,7 +120,8 @@ static void SbMsuPauseEnd(CpuState *cpu, uint32_t pc)
     interp_bridge_pre_opcode_redirect(0x04F5CC);
 }
 void SbMsu_OnStateLoaded(void)
-{   /* a loaded state restores the SPC song but not the host-side MSU-1 stream: restart it for the restored song */
+{
+    if (g_refill != 2) g_refill = 1;   /* a loaded state can carry stale margin tiles */   /* a loaded state restores the SPC song but not the host-side MSU-1 stream: restart it for the restored song */
     if (!SbMsuOn()) return;
     msu1_write(0x2007, 0);
     g_msuState = 0; g_msuFlag = 0; g_msuSilence = 0;
@@ -204,12 +206,38 @@ static void SbCullHook(CpuState *cpu, uint32_t pc)
     int l = g_wsL > 0 ? g_wsL : 0, r = g_wsR > 0 ? g_wsR : 0;
     interp_bridge_pre_opcode_redirect((xl < 256 + r && xr >= -l) ? 0x0085F8 : 0x00866B);
 }
+/* Margin refill. The game streams only the screen edge into its 512 px tile ring, so after a map entry, a
+ * screen transition or a loaded state a block of the widescreen margin can still hold other tiles. When
+ * the host flags that, the map-init routine (02:820E: camera from the hero + a full ring fill, which the
+ * ring hook above widens to the margins) is run once from the per-frame scroll routine, with every
+ * register and the direct-page scratch saved around it. */
+static CpuState g_refillSave;
+static uint8_t g_refillDp[0x40];
+static void SbRefillHook(CpuState *cpu, uint32_t pc)
+{
+    (void)pc;
+    if (g_refill == 2) {             /* returned from the init routine */
+        memcpy(cpu, &g_refillSave, sizeof *cpu);
+        memcpy(g_ram, g_refillDp, sizeof g_refillDp);
+        g_refill = 0;
+        return;
+    }
+    if (g_refill != 1 || g_wsEdge <= 0 || !g_wsGp) return;
+    memcpy(&g_refillSave, cpu, sizeof *cpu);
+    memcpy(g_refillDp, g_ram, sizeof g_refillDp);
+    uint16_t ret = 0x8124;           /* JSL frame: RTL resumes at 02:8125 */
+    g_ram[cpu->S] = 0x02; g_ram[(uint16_t)(cpu->S - 1)] = ret >> 8; g_ram[(uint16_t)(cpu->S - 2)] = ret & 0xFF;
+    cpu->S = (uint16_t)(cpu->S - 3);
+    cpu->x_flag = 0; cpu->P &= (uint8_t)~0x10;
+    g_refill = 2;
+    interp_bridge_pre_opcode_redirect(0x02820E);
+}
 static void SoulBlazerBeginFrame(unsigned n)
 {
     (void)n;
     SbMenu_ApplyEdges();
     static int hooked;
-    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook);
+    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook); interp_bridge_add_pre_opcode_hook(0x028125, SbRefillHook);
         interp_bridge_add_pre_opcode_hook(0x028172, SbRingHook); interp_bridge_add_pre_opcode_hook(0x0282B3, SbRingHook);
         msu1_set_track_resolver(SbMsuResolve, NULL);
         interp_bridge_add_pre_opcode_hook(0x008349, SbMsuNmi);
@@ -249,6 +277,12 @@ static void SoulBlazerBeginFrame(unsigned n)
                  && (abs((int)g_ppu->hScroll[1] - camx) <= 16 || abs((int)g_ppu->hScroll[0] - camx) <= 16);
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
             SbMargins(camx, mapw, span, &l, &r);
+        }
+        {   /* stale-margin triggers: a camera jump, or entering a scrolling view from a non-scrolling one */
+            static int pcx = -1, pcy = -1, pgp;
+            int cy = PW(0x33c);
+            if (gp && g_refill == 0 && ((pgp && pcx >= 0 && (abs(camx - pcx) > 24 || abs(cy - pcy) > 24)) || (!pgp && pcx >= 0))) g_refill = 1;
+            pcx = camx; pcy = cy; pgp = gp;
         }
         g_wsEdge = SbMenu_BlackEdges() ? 0 : span;   /* ring loader margins, also on the first frame of a map */
         g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;
