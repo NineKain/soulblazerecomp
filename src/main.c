@@ -62,7 +62,6 @@ static int g_wsL, g_wsR;
  * The pack tracks are sb_msu1-<N>.pcm where N is the song id in $002A (with the patch's variants for
  * souls/leo/boss). The original SPC commands still run; when a PCM track loads, SPC port 0 is zeroed
  * so the SPC music does not play underneath. Without PCM files nothing changes (SPC music plays). */
-static int g_refill;                 /* 1 = margin refill wanted, 2 = running */
 static int g_msuState, g_msuVol, g_msuFlag, g_msuSilence;
 static int SbMsuOn(void) { return msu1_enabled() && msu1_read(0x2002) == 0x53; }
 static void SbMsuSelect(CpuState *cpu, uint32_t pc)
@@ -90,7 +89,6 @@ static void SbMsuNmi(CpuState *cpu, uint32_t pc)
     g_msuState = 0;
     if (msu1_read(0x2000) & 0x08) return;               /* track missing: SPC music keeps playing */
     if (g_msuSilence) { WriteReg(0x2140, 0); g_msuSilence = 0; }
-    msu1_write(0x2006, 0xFF); msu1_write(0x2007, 3);
 }
 static void SbMsuFade(CpuState *cpu, uint32_t pc)
 {
@@ -121,7 +119,7 @@ static void SbMsuPauseEnd(CpuState *cpu, uint32_t pc)
 }
 void SbMsu_OnStateLoaded(void)
 {
-    if (g_refill != 2) g_refill = 1;   /* a loaded state can carry stale margin tiles */   /* a loaded state restores the SPC song but not the host-side MSU-1 stream: restart it for the restored song */
+    /* a loaded state restores the SPC song but not the host-side MSU-1 stream: restart it for the restored song */
     if (!SbMsuOn()) return;
     msu1_write(0x2007, 0);
     g_msuState = 0; g_msuFlag = 0; g_msuSilence = 0;
@@ -193,6 +191,9 @@ static void SbRingHook(CpuState *cpu, uint32_t pc)
     switch (pc & 0x7FFFFF) {
     case 0x028172: cpu->A = (cpu->A & 0xFFFF) == 0x100 ? (uint16_t)(0x100 + r) : (uint16_t)(-l); break;
     case 0x0282B3: cpu->A = (uint16_t)((cam - l) & 0x0FF0); break;
+    case 0x0281C7:   /* row loader (vertical scroll): its 512 px row starts at the 256 px page of the camera; start at the page of the LEFT MARGIN edge so the whole widened window is covered (runs stay page aligned) */
+        cpu->A = (uint16_t)(cam - l); break;
+
     }
 }
 /* Object draw loop (00:85C4): an object is skipped unless it overlaps the 256 px screen. Widen the
@@ -211,33 +212,60 @@ static void SbCullHook(CpuState *cpu, uint32_t pc)
  * the host flags that, the map-init routine (02:820E: camera from the hero + a full ring fill, which the
  * ring hook above widens to the margins) is run once from the per-frame scroll routine, with every
  * register and the direct-page scratch saved around it. */
-static CpuState g_refillSave;
-static uint8_t g_refillDp[0x40];
-static void SbRefillHook(CpuState *cpu, uint32_t pc)
+/* BG scroll registers are 10 bits, so a camera at 0x400 or more reads back wrapped */
+static int SbScrollNear(int reg, int cam)
 {
-    (void)pc;
-    if (g_refill == 2) {             /* returned from the init routine */
-        memcpy(cpu, &g_refillSave, sizeof *cpu);
-        memcpy(g_ram, g_refillDp, sizeof g_refillDp);
-        g_refill = 0;
-        return;
-    }
-    if (g_refill != 1 || g_wsEdge <= 0 || !g_wsGp) return;
-    memcpy(&g_refillSave, cpu, sizeof *cpu);
-    memcpy(g_refillDp, g_ram, sizeof g_refillDp);
-    uint16_t ret = 0x8124;           /* JSL frame: RTL resumes at 02:8125 */
-    g_ram[cpu->S] = 0x02; g_ram[(uint16_t)(cpu->S - 1)] = ret >> 8; g_ram[(uint16_t)(cpu->S - 2)] = ret & 0xFF;
-    cpu->S = (uint16_t)(cpu->S - 3);
-    cpu->x_flag = 0; cpu->P &= (uint8_t)~0x10;
-    g_refill = 2;
-    interp_bridge_pre_opcode_redirect(0x02820E);
+    int d = (reg - cam) & 0x3FF;
+    return d <= 16 || d >= 0x400 - 16;
+}
+
+/* ---- native ring regeneration (test) ---- */
+static int SbBlockWords(int X, int px, int py, uint16_t w[4])
+{
+    int mapw = PW(0x342 + X), maph = PW(0x344 + X);
+    if (px < 0 || py < 0 || px >= mapw || py >= maph) return 0;
+    int ppr = mapw >> 8, base = g_ram[0x353 + X];
+    int page = (ppr * (py >> 8) + (px >> 8) + base) & 0xFF;
+    int Y = (page << 8) | (((py >> 4) & 15) << 4) | ((px >> 4) & 15);
+    int id = g_ram[Y], ent = (PW(0x35A + X) + id * 8) & 0xFFFF;
+    for (int k = 0; k < 4; k++) w[k] = (uint16_t)((PW(ent + 2 * k) & PW(0x35C + X)) | g_ram[0x36B + X]);
+    return 1;
+}
+static int SbVramIdx(int layer, int tx, int ty)
+{
+    int sc = g_ppu->bgXsc[layer], base = (sc & 0xFC) << 8;
+    return (base + (ty & 31) * 32 + (tx & 31) + (((tx >> 5) & 1) ? 0x400 : 0) + (((ty >> 5) & 1) ? ((sc & 1) ? 0x800 : 0x400) : 0)) & 0x7FFF;
+}
+/* Self-healing ring: the game streams one 512 px ring of tiles around the camera, so the extra
+ * widescreen columns (and rows after vertical scrolling) can hold stale tiles. Regenerate the visible
+ * window from the game's own map data and block table and fix whatever differs. A layer is only
+ * touched when its native 256 px window already agrees with the map data (skips the mist layer). */
+static void SbHeal(int layer, int camx, int camy, int l, int r)
+{
+    int X = layer * 4, x0 = (camx - l) / 8, x1 = (camx + 256 + r + 7) / 8, y0 = camy / 8, y1 = (camy + 232) / 8;
+    if (x0 < 0) x0 = 0;
+    int ok = 0, tot = 0;
+    for (int ty = y0; ty < y1; ty += 3)
+        for (int tx = camx / 8; tx < camx / 8 + 32; tx += 3) {
+            uint16_t w[4];
+            if (!SbBlockWords(X, tx * 8, ty * 8, w)) continue;
+            tot++;
+            if (g_ppu->vram[SbVramIdx(layer, tx, ty)] == w[(ty & 1) * 2 + (tx & 1)]) ok++;
+        }
+    if (tot < 20 || ok * 10 < tot * 6) return;
+    for (int ty = y0; ty < y1; ty++)
+        for (int tx = x0; tx < x1; tx++) {
+            uint16_t w[4];
+            if (!SbBlockWords(X, tx * 8, ty * 8, w)) continue;
+            g_ppu->vram[SbVramIdx(layer, tx, ty)] = w[(ty & 1) * 2 + (tx & 1)];
+        }
 }
 static void SoulBlazerBeginFrame(unsigned n)
 {
     (void)n;
     SbMenu_ApplyEdges();
     static int hooked;
-    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook); interp_bridge_add_pre_opcode_hook(0x028125, SbRefillHook);
+    if (!hooked) { hooked = 1; interp_bridge_add_pre_opcode_hook(0x0085D3, SbCullHook);
         interp_bridge_add_pre_opcode_hook(0x028172, SbRingHook); interp_bridge_add_pre_opcode_hook(0x0282B3, SbRingHook);
         msu1_set_track_resolver(SbMsuResolve, NULL);
         interp_bridge_add_pre_opcode_hook(0x008349, SbMsuNmi);
@@ -274,21 +302,9 @@ static void SoulBlazerBeginFrame(unsigned n)
          * than one screen, and the displayed BG2 scroll agrees with the game's camera. Anything else
          * (menus, fixed rooms, cutscenes, title) stays the authentic centred 4:3 picture. */
         int gp = (g_ppu->screenEnabled[0] & 0x10) && mapw > 256 && PW(0x344) > 0 && PW(0x3ca) >= 0xA0
-                 && (abs((int)g_ppu->hScroll[1] - camx) <= 16 || abs((int)g_ppu->hScroll[0] - camx) <= 16);
+                 && (SbScrollNear(g_ppu->hScroll[1], camx) || SbScrollNear(g_ppu->hScroll[0], camx));
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
             SbMargins(camx, mapw, span, &l, &r);
-        }
-        {   /* stale-margin triggers: a camera jump, a new map size, entering a scrolling view from a
-             * non-scrolling one, and a second pass shortly after (the game can still move the camera
-             * once the hero is placed on a freshly entered map) */
-            static int pcx = -1, pcy = -1, pgp, pmw, pmh, again;
-            int cy = PW(0x33c), mh = PW(0x344);
-            if (gp) {
-                int trig = (pgp && pcx >= 0 && (abs(camx - pcx) > 16 || abs(cy - pcy) > 16)) || (pgp && (mapw != pmw || mh != pmh)) || (!pgp && pcx >= 0);
-                if (trig) again = 20;
-                if (g_refill == 0 && (trig || (again > 0 && --again == 0))) g_refill = 1;
-            } else again = 0;
-            pcx = camx; pcy = cy; pgp = gp; pmw = mapw; pmh = mh;
         }
         g_wsEdge = SbMenu_BlackEdges() ? 0 : span;   /* ring loader margins, also on the first frame of a map */
         g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;

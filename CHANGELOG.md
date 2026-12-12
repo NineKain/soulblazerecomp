@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4
+- Fixed: progressive widescreen corruption while walking (wooden bridge, "gets worse and worse"), stale rows after vertical scrolling, and half-old screens on map entry. Replaced the 1.1.2/1.1.3 refill with a self-healing margin: every frame the visible window is compared with the tiles the game's own map data and block table say should be there, and any stale tile is rewritten. It only touches a layer whose normal 256 px window already matches its map data, so the translucent mist layer is left alone. Checked by walking all directions on your bridge, mine, waterfall and pier saves.
+- Fixed: reverting to 4:3 at the right end of wide maps (the game's 10-bit scroll register wraps there).
+- Removed: the 1.1.2/1.1.3 refill hook, which could stall the game after loading a state (and with it the music). Music after loading a state restarts correctly with MSU-1 here (verified by status), but I could not listen to audio, so tell me if it still stops.
+
 ## 1.1.3
 - Fixed: a freshly entered map could still show half the screen from the previous map (your "Mine, West Passage" save). The margin refill now also runs when the map size changes and once more about a third of a second after a map or view change, because the game moves the camera after placing the hero. Your save loads clean and walking around it stays clean; a live map entry still could not be triggered here.
 
