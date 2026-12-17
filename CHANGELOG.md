@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.5
+- Fixed: the 1.1.4 package was missing the self-healing margin. I deleted the call to it while cleaning up debug code, so 1.1.4 behaved like 1.1.3 without the refill hook. 1.1.5 restores it. Rechecked by walking up, right, down and left from your pier save (a stale strip of a different screen at the left edge is gone) and your bridge save.
+
 ## 1.1.4
 - Fixed: progressive widescreen corruption while walking (wooden bridge, "gets worse and worse"), stale rows after vertical scrolling, and half-old screens on map entry. Replaced the 1.1.2/1.1.3 refill with a self-healing margin: every frame the visible window is compared with the tiles the game's own map data and block table say should be there, and any stale tile is rewritten. It only touches a layer whose normal 256 px window already matches its map data, so the translucent mist layer is left alone. Checked by walking all directions on your bridge, mine, waterfall and pier saves.
 - Fixed: reverting to 4:3 at the right end of wide maps (the game's 10-bit scroll register wraps there).

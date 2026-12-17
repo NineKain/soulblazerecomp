@@ -306,6 +306,7 @@ static void SoulBlazerBeginFrame(unsigned n)
         if (gp && span > 0 && !SbMenu_BlackEdges()) {
             SbMargins(camx, mapw, span, &l, &r);
         }
+        if (gp && span > 0 && !SbMenu_BlackEdges() && (l || r)) { SbHeal(0, camx, PW(0x33c), l, r); SbHeal(1, PW(0x33e), PW(0x340), l, r); }
         g_wsEdge = SbMenu_BlackEdges() ? 0 : span;   /* ring loader margins, also on the first frame of a map */
         g_wsSpan = (gp && !SbMenu_BlackEdges()) ? span : 0; g_wsGp = gp;
         PpuSetExtraSideSpace(g_ppu, l, r, 0);
