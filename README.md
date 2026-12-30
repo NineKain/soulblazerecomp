@@ -13,25 +13,33 @@ the sides, no stretching), 60 fps, gamepad support, a pixel-art settings menu
 
 ## Status
 
-Version 1.0.2.
+Version 1.1.5. See `CHANGELOG.md` for what changed in each release.
 
 **Widescreen.** In scrolling maps the picture is extended with real map data
 on both sides (up to 2:1), the hero stays centred except at true map edges,
 the HUD sits in the corners, actors are drawn in the margins, and dialogue
-boxes stay centred. Fixed single-screen rooms (Heaven, shops) and menus stay
+boxes stay centred. The extra columns and rows are checked every frame against
+the game's own map data and block table, and any stale tile is rewritten, so
+the margins stay correct after vertical scrolling, screen transitions, map
+entries and loading a save state. The translucent mist layer repeats every
+512 px, so very wide views can show a seam in its cloud shapes; that is how
+the original layer is built. Fixed single-screen rooms (Heaven, shops) and menus stay
 4:3 with black bars, so nothing is stretched or cut.
 
 **Quality of life.** Text speed (normal / fast / fastest / instant), an
 "A=OK B=CANCEL" option (A confirms and B cancels in menus and dialogue; the
-sword stays on B in play), a subtle CRT filter, save states, turbo and rewind.
+sword stays on B in play), a subtle CRT filter, save states, turbo and rewind,
+and optional MSU-1 music (below).
 
-**Tested and not tested.** Tested on Linux with a handful of save states: the
-boot/title/intro flow, three scrolling areas (grass/river, cliffs, swamp),
-Heaven, one NPC dialogue, the Select and settings menus. **Not tested:** boss
-fights, level-to-level transitions, a full playthrough, the right-hand map
-edge, and the Windows build on real hardware (it is cross-compiled and boots
-the same code, but nobody has run it yet). If you hit a glitch, a save state
-from just before it is the most useful report.
+**Tested and not tested.** Tested on Linux: the boot/title/intro flow, many
+scrolling areas (grass/river, cliffs, swamp, wooden bridge and pier, mine,
+waterfall) walked in all four directions, Heaven, NPC dialogue, the Select and
+settings menus, save states, and MSU-1 track selection and restart after a
+state load (by status, not by ear). **Not tested:** boss fights, a live
+map-to-map entry transition, a full playthrough, hearing the MSU-1 audio, a
+physical stick's deadzone, and the Windows build on real hardware (it is
+cross-compiled and boots the same code, but nobody has run it yet). If you hit
+a glitch, a save state from just before it is the most useful report.
 
 ## ROM identity
 
@@ -110,7 +118,7 @@ than mis-executing ten frames in.
 | `framework_pins.txt` | Exact framework commits this project was scaffolded against |
 
 ## MSU-1 music
-Put the pack's `sb_msu1-<N>.pcm` files next to the game executable (or the ROM, or an `msu1/` folder beside either). Tracks missing from the pack fall back to the original music. Port of the logic from Conn's Soul Blazer MSU-1 patch (https://www.zeldix.net/t1665-soul-blazer-msu1); the pack and its music belong to their authors and are not included. Not yet checked by ear, see CHANGELOG 1.1.0.
+Put the pack's `sb_msu1-<N>.pcm` files next to the game executable (or the ROM, or an `msu1/` folder beside either). Tracks missing from the pack fall back to the original music. Port of the logic from Conn's Soul Blazer MSU-1 patch (https://www.zeldix.net/t1665-soul-blazer-msu1); the pack and its music belong to their authors and are not included. Loading a save state restarts the track for the restored song. Not yet checked by ear, see CHANGELOG 1.1.0 and 1.1.4.
 
 ## Controls and settings
 
@@ -123,7 +131,7 @@ Single player.
 
 ## License
 
-This project's own source is under the license in `LICENSE`. The framework
+This project's own source is under the PolyForm Noncommercial License (see `LICENSE`). The framework
 carries its own terms — see `snesrecomp/LICENSE` and
 `snesrecomp/THIRD_PARTY_ATTRIBUTION.md`. Neither covers the game data, which
 is not distributed here.
